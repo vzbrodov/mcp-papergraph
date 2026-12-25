@@ -1,0 +1,31 @@
+{
+  "dataset": {
+    "records": [
+      {"source":"Sky Index","paper_id":"local:north","title":"Cloud cover at North Ridge","year":2021,"abstract":"Nightly cooling measurements at North Ridge."},
+      {"source":"Field Index","paper_id":"local:north","title":"Cloud cover at North Ridge","year":2021,"abstract":"Nightly cooling measurements in summer."},
+      {"source":"Sky Index","paper_id":"local:followup","title":"Cloud cover at North Ridge in winter","year":2022,"abstract":"A second report on nightly cooling in the same survey."},
+      {"source":"Sky Index","paper_id":"local:coast","title":"Cloud cover near the coast","year":2023,"abstract":"We tracked nightly cooling over six months."},
+      {"source":"Field Index","paper_id":"local:coast-copy","title":"Cloud cover near the coast","year":2023,"abstract":"We tracked nightly cooling over six months."},
+      {"source":"Sky Index","paper_id":"local:model","title":"Cloud cover in a simulation","year":2023,"abstract":"A model of nightly cooling."},
+      {"source":"Field Index","paper_id":"local:old","title":"Nightly cooling in the valley","year":2012,"abstract":"We recorded cloud cover after sunset."},
+      {"source":"Field Index","paper_id":"local:island","title":"Cloud cover at Island Point","year":2021,"abstract":"A study of nightly cooling."},
+      {"source":"Field Index","paper_id":"local:lake","title":"Cloud cover near a lake","year":2022,"abstract":"Nightly cooling and surface temperatures."}
+    ]
+  },
+  "criteria": {
+    "include": ["cloud cover", "nightly cooling"],
+    "exclude": ["simulation"],
+    "from_year": 2020,
+    "to_year": 2024
+  },
+  "decisions": {
+    "local:north": {"action":"include","study_id":"North Ridge"},
+    "local:followup": {"action":"include","study_id":"North Ridge"},
+    "local:coast": {"action":"include","study_id":"Coast"},
+    "local:coast-copy": {"action":"duplicate","duplicate_of":"local:coast"},
+    "local:model": {"action":"exclude_screening","reason":"Simulation only"},
+    "local:old": {"action":"exclude_screening","reason":"Before 2020"},
+    "local:island": {"action":"not_retrieved","reason":"No full text available"},
+    "local:lake": {"action":"exclude_full_text","reason":"No field measurements"}
+  }
+}

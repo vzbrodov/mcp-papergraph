@@ -223,6 +223,8 @@ class Libraries(unittest.IsolatedAsyncioTestCase):
                     "map_papers",
                     "literature_review",
                     "check_novelty",
+                    "search_review_records",
+                    "systematic_review",
                     "search_papers",
                     "get_paper",
                     "open_paper",

@@ -1,0 +1,10 @@
+row,source,bib_key,paper_id,title,year,action,duplicate_of,reason,study_id,flags
+1,Sky Index,,local:north,Cloud cover at North Ridge,2021,include,,,North Ridge,
+2,Field Index,,local:north,Cloud cover at North Ridge,2021,duplicate,local:north,Same ID,,
+3,Sky Index,,local:followup,Cloud cover at North Ridge in winter,2022,include,,,North Ridge,
+4,Sky Index,,local:coast,Cloud cover near the coast,2023,include,,,Coast,
+5,Field Index,,local:coast-copy,Cloud cover near the coast,2023,duplicate,local:coast,,,
+6,Sky Index,,local:model,Cloud cover in a simulation,2023,exclude_screening,,Simulation only,,Exclusion terms — simulation
+7,Field Index,,local:old,Nightly cooling in the valley,2012,exclude_screening,,Before 2020,,Outside year range
+8,Field Index,,local:island,Cloud cover at Island Point,2021,not_retrieved,,No full text available,,
+9,Field Index,,local:lake,Cloud cover near a lake,2022,exclude_full_text,,No field measurements,,

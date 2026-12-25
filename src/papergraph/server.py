@@ -15,7 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from . import authors, novelty, project, semantic, submission, versions, watches
+from . import authors, novelty, project, screening, semantic, submission, versions, watches
 from .audit import audit
 from .bibliography import build
 from .evidence import DEFAULT_TOPICS, SearchMode, review, table
@@ -250,6 +250,44 @@ async def map_papers(
     for paper_id in paper_ids:
         identifier(paper_id)
     return await safe(citation_map(library, paper_ids, limit))
+
+
+@online_tool
+async def search_review_records(
+    query: Query,
+    sources: Annotated[list[Source], Field(min_length=1, max_length=4)] | None = None,
+    limit: Limit = 5,
+) -> dict[str, Any]:
+    """Collect a small dataset for a systematic review. Send only public query words.
+    Limit applies to each library. Keep duplicates and check search.errors and search.at_limit.
+    Save the entire result as dataset for systematic_review. This is a limited search.
+    """
+    return await screening.collect(library, query, sources, limit)
+
+
+@local_tool
+async def systematic_review(
+    criteria: screening.Criteria,
+    dataset: screening.Dataset | None = None,
+    bibtex: Text | None = None,
+    decisions: screening.Decisions | None = None,
+    decisions_csv: Text | None = None,
+) -> dict[str, Any]:
+    """Screen papers offline. Give a dataset from search_review_records or the text of a BibTeX file.
+    Give include and exclude phrases and optional year bounds. Flags never decide eligibility.
+    Key decisions by paper_id or pass the complete edited table as decisions_csv.
+    Only record actual reviewer decisions. Leave others pending.
+    Include needs a study_id. Exclusions need a reason. Return CSV, Markdown and a PRISMA flow.
+    """
+    if (dataset is None) == (bibtex is None):
+        raise ValueError("Give either dataset or bibtex.")
+    if bibtex is not None:
+        dataset = screening.from_bibtex(bibtex)
+    if decisions_csv is not None:
+        if decisions is not None:
+            raise ValueError("Use decisions or decisions_csv, not both.")
+        decisions = screening.read_decisions(dataset, decisions_csv)
+    return screening.screen(dataset, criteria, decisions)
 
 
 @online_tool

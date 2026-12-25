@@ -9,6 +9,7 @@ computer. Search arXiv, OpenAlex, Crossref and NASA ADS.
 [map citations](#map-citations) or
 [search your Zotero library](#use-your-zotero-library).
 [Compare your idea with earlier work](#compare-an-idea-with-earlier-work),
+[screen papers for a systematic review](#screen-papers-for-a-systematic-review),
 [prepare a literature review](#prepare-a-literature-review) and
 [build a bibliography](#cite-several-papers-at-once) as you write.
 [Check a LaTeX project](#check-a-latex-project),
@@ -203,6 +204,8 @@ Upload both files and click **Recompile**. This example uses the
 | `search_authors` | Find people by name, ORCID or OpenAlex author ID. |
 | `author_papers` | Filter one author's papers by year or topic. Get BibTeX if needed. |
 | `check_novelty` | Compare a hypothesis and results with papers. Find questions to follow up. |
+| `search_review_records` | Save a batch of library records with duplicates and a search log. |
+| `systematic_review` | Check criteria offline. Record decisions and get a CSV table and flow diagram. |
 | `literature_review` | Compare up to five papers by topic. Get passages, page numbers and LaTeX notes. |
 | `map_papers` | See which papers cite each other. Get a diagram for GitHub or Graphviz. |
 | `open_paper` | Open one paper by ID. Add a question to get passages, page links and LaTeX. |
@@ -302,6 +305,111 @@ pdflatex -no-shell-escape -output-directory=dist examples/novelty/hill.tex
 Pass the [sample input](examples/novelty/request.json) to `check_novelty`.
 To build the notes in Overleaf, upload `main.tex`, `notes.tex` and
 `references.bib` from the [example folder](examples/novelty).
+
+### Screen papers for a systematic review
+
+Try this in Codex or Claude.
+
+> Use search_review_records to find papers about nightly cooling and cloud
+> cover. Save the search result. Use systematic_review to flag simulations
+> and papers before 2020. Show me the duplicate records. Leave decisions
+> pending until I review the papers.
+
+**1. Collect records.** Give `search_review_records` a public query.
+The tool keeps one row for each record returned by a library.
+
+```json
+{"query": "nightly cooling cloud cover", "sources": ["openalex", "crossref"], "limit": 5}
+```
+
+Save the whole result as `dataset`. It contains `records` and a `search`
+log with the UTC time, query, sources and limits. The default is five
+results per library, with a maximum of 20. Check `search.errors` for failed
+requests and `search.at_limit` for libraries that may have more results.
+This is a small batch. A full review may need more searches and other sources.
+
+**2. Screen the saved records.** Pass `dataset` and `criteria` to
+`systematic_review`. You can also pass `bibtex` with the text of a .bib file
+instead of `dataset`. This step works offline. It accepts up to 200 records.
+Your app sees the data you give it.
+
+```json
+{
+  "dataset": {
+    "records": [
+      {"paper_id": "local:lake", "source": "Field Index", "title": "Cloud cover near a lake", "year": 2022}
+    ]
+  },
+  "criteria": {"include": ["cloud cover"], "exclude": ["simulation"], "from_year": 2020},
+  "decisions": {"local:lake": {"action": "exclude_full_text", "reason": "No field measurements"}}
+}
+```
+
+The example uses fictional data. Each phrase in `include` should appear
+in a title or abstract. A phrase in `exclude` adds a warning. The check
+ignores case and punctuation. Year limits include both `from_year` and
+`to_year`. Missing text, a retraction flag and different years also need
+review. **Flags never add or remove a paper.** Read the text before deciding.
+
+Records with the same ID share a row in `rows`. A DOI link and its plain
+DOI count as one ID. Different arXiv versions stay separate. Check similar
+titles yourself. Use `local:` with a unique name for a record without an ID.
+Keep your input file fixed so that local IDs stay the same.
+
+**3. Record decisions.** Use the ID in `rows` as the key in `decisions`.
+Leave out a key to keep it pending. Each action gives the current stage.
+
+| Action | What it means |
+| --- | --- |
+| `duplicate` | The same report has another ID. Put the ID to keep in `duplicate_of`. |
+| `exclude_screening` | You removed the record after reading the title or abstract. Give one `reason`. |
+| `seek_full_text` | You are looking for the full paper. |
+| `not_retrieved` | You could not get the full paper. |
+| `assess_full_text` | You have the full paper and the final decision is pending. |
+| `exclude_full_text` | You read the full paper and left it out. Give one `reason`. |
+| `include` | You read the paper and included it. Give a `study_id`. |
+
+Two papers can report on one study. Give both the same `study_id` and
+keep both reports. The [example](examples/screening/review.json) has nine
+records, two duplicates and three included reports from two studies.
+See the [selection table](examples/screening/selection.csv) and
+[report with the flow diagram](examples/screening/report.md).
+
+**4. Edit a spreadsheet or export a report.** For the terminal workflow,
+start with your BibTeX file. Edit the criteria in `review.json`. Then
+export the rows to CSV.
+
+```sh
+uv run --no-sync papergraph-screen references.bib --format input > review.json
+uv run --no-sync papergraph-screen review.json --format csv > decisions.csv
+```
+
+Edit only `action`, `reason`, `study_id` and `duplicate_of`. Keep every row,
+the original header and all automatic duplicates marked `Same ID`.
+You can sort the whole table. Save a UTF-8 CSV with commas. Pass the
+complete table as `decisions_csv` in MCP or use `--decisions` below.
+The table replaces the decisions in the JSON file.
+
+```sh
+uv run --no-sync papergraph-screen review.json --decisions decisions.csv --format input > reviewed.json
+uv run --no-sync papergraph-screen reviewed.json > report.md
+uv run --no-sync papergraph-screen reviewed.json --format dot > selection.dot
+dot -Tpdf selection.dot -o selection.pdf
+```
+
+The last command needs [Graphviz](https://graphviz.org/). You can also
+export `mermaid` or `json`. The CSV keeps all original records. The report
+lists each retained ID once. Use `paper_ids` in small groups with
+`build_bibliography` or `literature_review`. Local IDs stay in `included_ids`.
+For BibTeX input, see `included_bib_keys`.
+
+The flow adapts the [PRISMA 2020 diagram](https://www.prisma-statement.org/prisma-2020-flow-diagram)
+for new reviews using library searches. Credit goes to Page et al.,
+[BMJ 2021, 372:n71](https://doi.org/10.1136/bmj.n71), under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). PaperGraph changes
+the layout and shows pending decisions. It counts one report per retained ID.
+See [item 16a](https://pmc.ncbi.nlm.nih.gov/articles/PMC8005925/) for reporting
+guidance. Check the scope, counts and reasons before you publish.
 
 ### Prepare a literature review
 
