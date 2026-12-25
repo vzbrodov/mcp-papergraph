@@ -206,7 +206,18 @@ class Libraries(unittest.IsolatedAsyncioTestCase):
         )
         async with Client(params, read_timeout_seconds=10) as client:
             tools = (await client.list_tools()).tools
-            self.assertEqual(len(tools), 6)
+            self.assertEqual(
+                {tool.name for tool in tools},
+                {
+                    "search_papers",
+                    "get_paper",
+                    "follow_citations",
+                    "shared_references",
+                    "cite_paper",
+                    "verify_references",
+                    "check_bibliography",
+                },
+            )
             self.assertTrue(all(t.output_schema and t.annotations.read_only_hint for t in tools))
             reply = await client.call_tool(
                 "check_bibliography", {"latex": r"\cite{abc}", "bibtex": ""}

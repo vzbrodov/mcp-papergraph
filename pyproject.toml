@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mcp-papergraph"
-version = "0.1.0"
-description = "Search scholarly metadata and follow citations over MCP"
+version = "0.2.0"
+description = "Find papers, check references and get BibTeX for LaTeX with MCP"
 requires-python = ">=3.12"
 readme = "README.md"
 dependencies = ["mcp>=2.3,<3", "httpx2>=2.10,<3", "pydantic>=2.12,<3"]

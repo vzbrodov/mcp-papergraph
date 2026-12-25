@@ -23,7 +23,12 @@ def default_key(paper: Paper) -> str:
     family = name.split(",")[0] if "," in name else (name.split() or [""])[-1]
     ascii_name = unicodedata.normalize("NFKD", family).encode("ascii", "ignore").decode()
     stem = re.sub("[^a-zA-Z]", "", ascii_name)[:24] or "Paper"
-    tail = re.sub("[^a-zA-Z0-9]", "", paper.arxiv or paper.doi or paper.openalex or "")[-10:]
+    identity = (
+        paper.arxiv
+        if paper.source == "arxiv"
+        else paper.doi or paper.bibcode or paper.openalex or paper.arxiv
+    )
+    tail = re.sub("[^a-zA-Z0-9]", "", identity or "")[-10:]
     return f"{stem}{paper.year or ''}{tail}"
 
 
@@ -32,7 +37,7 @@ def citation(paper: Paper, key: str | None = None) -> dict:
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9:_.-]{0,79}", key):
         raise ValueError("Start the key with a letter. Use letters, digits, dots, colons, _ or -.")
     if paper.authors_cut:
-        raise ValueError("The author list is incomplete. Use cite_paper with the OpenAlex ID.")
+        raise ValueError("The author list is incomplete. Check the full record before you cite it.")
     if not paper.title:
         raise ValueError("The record has no title. Check the source before you cite it.")
     notes = []
@@ -47,7 +52,9 @@ def citation(paper: Paper, key: str | None = None) -> dict:
         "year": str(paper.year or ""),
     }
     kind = "misc"
-    if paper.source == "arxiv":
+    if paper.source == "arxiv" or (
+        paper.source == "ads" and paper.kind == "eprint" and paper.arxiv
+    ):
         fields.update(
             eprint=tex(paper.arxiv), archivePrefix="arXiv", howpublished="arXiv:" + tex(paper.arxiv)
         )
@@ -59,7 +66,7 @@ def citation(paper: Paper, key: str | None = None) -> dict:
         if paper.kind in {"journal-article", "article"} and paper.venue:
             kind = "article"
             fields["journal"] = tex(paper.venue)
-        elif paper.kind == "proceedings-article" and paper.venue:
+        elif paper.kind in {"proceedings-article", "inproceedings"} and paper.venue:
             kind = "inproceedings"
             fields["booktitle"] = tex(paper.venue)
         elif paper.venue:

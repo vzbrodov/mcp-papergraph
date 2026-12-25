@@ -3,7 +3,8 @@
 Find a paper, see who cites it, and get a reference for LaTeX.
 
 PaperGraph is a small [MCP](https://modelcontextprotocol.io/) server. It runs on your
-computer. Your AI app can use it to search arXiv, OpenAlex and Crossref.
+computer. Search arXiv, OpenAlex and Crossref. For astronomy, you can also
+use NASA ADS. You can check a list of references before you submit a paper.
 
 ## Try it
 
@@ -29,6 +30,10 @@ uv venv
 uv pip install .
 ```
 
+To test the connection, run `uv run --no-sync mcp-papergraph --check`.
+This sends a few public examples to the libraries. It skips NASA ADS if you
+have no token. It prints one line per library and exits.
+
 Add the server to an MCP app that supports **stdio**. Here is a common JSON format.
 Change the path to match your computer.
 
@@ -45,7 +50,7 @@ Change the path to match your computer.
 On Windows, use the path to `.venv\Scripts\mcp-papergraph.exe`.
 Restart the app. Ask it to list the PaperGraph tools. The app starts the server for you.
 
-## Six tools
+## Seven tools
 
 | Tool | What you can do |
 | --- | --- |
@@ -54,9 +59,10 @@ Restart the app. Ask it to list the PaperGraph tools. The app starts the server 
 | `follow_citations` | Use `references` for papers the authors cite. Use `citations` for papers that cite them. |
 | `shared_references` | Find sources that two papers both cite. |
 | `cite_paper` | Get one BibTeX entry and a LaTeX command. You can choose the key. |
+| `verify_references` | Check up to ten IDs and compare titles and years with library records. |
 | `check_bibliography` | Paste LaTeX and BibTeX text. Find missing, unused and repeated keys. |
 
-Use a DOI, an arXiv ID, an OpenAlex work ID or a link to that record.
+Use a DOI, an arXiv ID, an OpenAlex work ID, an ADS bibcode or a link to that record.
 For example, use `10.7717/peerj.4375`, `2205.01833v2` or `W2741809807`.
 
 ### Search and cite
@@ -81,6 +87,56 @@ An arXiv ID cites the preprint. Include the version, such as `v2`, if it matters
 If the authors give a journal DOI, use that DOI with `cite_paper` to get the journal
 record from Crossref. The two versions can have different titles or dates.
 OpenAlex can group several versions in one record.
+
+### Search NASA ADS
+
+Get a token from [your ADS account](https://ui.adsabs.harvard.edu/user/settings/token).
+Set `ADS_API_TOKEN` in the server environment. To search ADS, add `"ads"` to
+`sources`. The default search uses arXiv, OpenAlex and Crossref.
+
+For an [ADS query](https://ui.adsabs.harvard.edu/help/search/search-syntax), select ADS alone.
+
+```json
+{
+  "query": "title:asteroid year:2020-2025",
+  "sources": ["ads"],
+  "with_bibtex": true
+}
+```
+
+Use the `bibcode` from the result to get or cite the paper. To follow citations,
+PaperGraph needs a DOI or an arXiv ID from the ADS record. It sends this ID to OpenAlex.
+
+### Check your references
+
+Ask your app to read your BibTeX entries and call `verify_references`.
+Here is a test with a wrong year. The [arXiv record](https://arxiv.org/abs/2205.01833v2)
+gives 2022, so the first item should say `review`.
+
+```json
+{
+  "references": [
+    {"key": "Priem2022", "paper_id": "2205.01833v2", "year": 2021},
+    {"paper_id": "10.14454/qdd3-ps68"}
+  ]
+}
+```
+
+You can include a `title` and a `year` with each ID. The server sends only the ID
+to the library. It compares the fields on your computer.
+
+| Result | What it means |
+| --- | --- |
+| `found` | The ID has a record. You did not give a title or year. |
+| `match` | The fields you gave match the record. |
+| `review` | Check the differences or a warning from OpenAlex about a withdrawn paper. |
+| `invalid_id` | Check the format of the ID. |
+| `not_found` | The libraries we tried did not find the record. |
+| `unavailable` | The check failed. Read the message and try again. |
+
+The title check ignores case, extra spaces and BibTeX braces. A year can differ
+between an online paper and a print copy. Only OpenAlex records include its
+retraction flag. A match does not tell you if a paper supports a claim.
 
 ### Add a citation to LaTeX
 
@@ -111,8 +167,13 @@ It only sees the text you send. It cannot read other files or run custom command
   Its lists can miss sources. A citation alone does not show agreement.
   You can set [`OPENALEX_API_KEY`](https://help.openalex.org/api/authentication/) for a higher limit.
 - [Crossref](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)
-  has records from publishers. Some DOIs are in other libraries.
+  has records from publishers.
   You can set `CROSSREF_MAILTO` to share a contact email with Crossref.
+- If Crossref cannot find a DOI, PaperGraph tries
+  [DataCite](https://support.datacite.org/docs/api-get-doi). This also works for
+  data and software. An arXiv DOI goes straight to arXiv.
+- [NASA ADS](https://github.com/adsabs/adsabs-dev-api) needs its own token.
+  PaperGraph only sends this token to ADS.
 
 Set these optional values in the server environment. Keep keys out of Git.
 Search sends your words to the libraries you select. Other online tools send paper IDs.

@@ -1,4 +1,4 @@
-"""Read public records. Only send requests to these three APIs."""
+"""Read public records. Use fixed API endpoints."""
 
 import asyncio
 import os
@@ -11,14 +11,34 @@ from xml.etree.ElementTree import ParseError
 import httpx2 as http
 
 from .latex import citation
-from .records import Paper, Source, arxiv_feed, base_id, crossref, identifier, openalex
+from .records import (
+    Paper,
+    Source,
+    ads,
+    arxiv_feed,
+    base_id,
+    crossref,
+    datacite,
+    identifier,
+    openalex,
+)
 
 ARXIV = "https://export.arxiv.org/api/query"
 OPENALEX = "https://api.openalex.org/works"
 CROSSREF = "https://api.crossref.org/works"
+DATACITE = "https://api.datacite.org/dois"
+ADS = "https://api.adsabs.harvard.edu/v1/search/query"
+ADS_FIELDS = (
+    "bibcode,title,author,author_count,year,abstract,doi,identifier,doctype,"
+    "pub,volume,issue,page,page_range,citation_count"
+)
 
 
 class LibraryError(Exception):
+    pass
+
+
+class RecordNotFound(LibraryError):
     pass
 
 
@@ -29,7 +49,12 @@ class Library:
         self.next_arxiv = 0.0
 
     async def fetch(self, url: str, **params):
-        headers = {"User-Agent": "mcp-papergraph/0.1"}
+        headers = {"User-Agent": "mcp-papergraph/0.2 (https://github.com/vzbrodov/mcp-papergraph)"}
+        if url == ADS:
+            token = os.getenv("ADS_API_TOKEN", "").strip()
+            if not token:
+                raise LibraryError("Set ADS_API_TOKEN in the server environment to use NASA ADS.")
+            headers["Authorization"] = f"Bearer {token}"
         if url.startswith(OPENALEX) and (key := os.getenv("OPENALEX_API_KEY")):
             headers["Authorization"] = f"Bearer {key}"
         if url.startswith(CROSSREF) and (email := os.getenv("CROSSREF_MAILTO")):
@@ -51,12 +76,16 @@ class Library:
         if response.status_code == 429:
             raise LibraryError("Request limit reached. Please wait and try again.")
         if response.status_code == 404:
-            raise LibraryError("No record found. Check the ID.")
+            raise RecordNotFound("No record found. Check the ID.")
         if not response.is_success:
             raise LibraryError(f"The library returned HTTP {response.status_code}.")
         if url == ARXIV:
             return arxiv_feed(response.content)
         return response.json()
+
+    async def ads_search(self, query: str, limit: int) -> list[Paper]:
+        result = await self.fetch(ADS, q=query, fl=ADS_FIELDS, rows=limit)
+        return [ads(item) for item in result["response"]["docs"]]
 
     async def search_one(self, source: Source, query: str, limit: int) -> list[Paper]:
         if source == "arxiv":
@@ -69,6 +98,8 @@ class Library:
                 max_results=limit,
                 sortBy="relevance",
             )
+        if source == "ads":
+            return await self.ads_search(query, limit)
         if source == "openalex":
             return await self.works(limit, search=query)
         result = await self.fetch(CROSSREF, **{"query.bibliographic": query, "rows": limit})
@@ -99,6 +130,7 @@ class Library:
                 ids = {
                     k: v
                     for k, v in (
+                        ("bibcode", paper.bibcode),
                         ("doi", paper.doi),
                         ("openalex", paper.openalex),
                         ("arxiv", base_id(paper.arxiv or "")),
@@ -136,26 +168,54 @@ class Library:
             papers.append(summary)
         return {"papers": papers, "errors": errors}
 
+    async def datacite_record(self, doi: str) -> Paper:
+        result = await self.fetch(f"{DATACITE}/{quote(doi, safe='/')}")
+        paper = datacite(result["data"]["attributes"])
+        if paper.doi != doi:
+            raise LibraryError("DataCite returned a different DOI.")
+        return paper
+
     async def lookup(self, raw: str) -> Paper:
         source, value = identifier(raw)
         if source == "arxiv":
             papers = await self.fetch(ARXIV, id_list=value)
             if not papers:
-                raise LibraryError("arXiv did not find this paper.")
+                raise RecordNotFound("arXiv did not find this paper.")
             paper = papers[0]
             if value not in (paper.arxiv, base_id(paper.arxiv)):
                 raise LibraryError("arXiv returned a different version. Check the ID.")
             return paper
+        if source == "ads":
+            papers = await self.ads_search(f'bibcode:"{value}"', 1)
+            if not papers:
+                raise RecordNotFound("NASA ADS did not find this record.")
+            if papers[0].bibcode != value:
+                raise LibraryError("NASA ADS returned a different bibcode.")
+            return papers[0]
         if source == "crossref":
-            result = await self.fetch(f"{CROSSREF}/{quote(value, safe='/')}")
-            paper = crossref(result["message"])
+            path = quote(value, safe="/")
+            try:
+                result = await self.fetch(f"{CROSSREF}/{path}")
+                paper = crossref(result["message"])
+            except RecordNotFound:
+                return await self.datacite_record(value)
             if paper.doi != value:
-                raise LibraryError("Crossref returned a different DOI.")
+                raise LibraryError("The library returned a different DOI.")
             return paper
-        return openalex(await self.work(raw))
+        paper = openalex(await self.work(raw))
+        if paper.openalex != value:
+            raise LibraryError("OpenAlex returned a different work ID. Check for a merged record.")
+        return paper
 
     async def work(self, raw: str) -> dict:
         source, value = identifier(raw)
+        if source == "ads":
+            paper = await self.lookup(raw)
+            if not (paper.doi or paper.arxiv):
+                raise LibraryError("This ADS record has no clear DOI or arXiv ID for OpenAlex.")
+            source, value = identifier(paper.doi or paper.arxiv)
+            if source not in ("crossref", "arxiv"):
+                raise LibraryError("Check the DOI or arXiv ID in the ADS record.")
         prefix = {"arxiv": "arxiv:", "crossref": "doi:", "openalex": ""}[source]
         if source == "arxiv":
             value = base_id(value)

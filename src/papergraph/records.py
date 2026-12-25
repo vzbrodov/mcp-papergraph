@@ -3,12 +3,12 @@
 import re
 from html import unescape
 from typing import Literal
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 from xml.etree import ElementTree as ET
 
 from pydantic import BaseModel
 
-Source = Literal["arxiv", "openalex", "crossref"]
+Source = Literal["arxiv", "openalex", "crossref", "ads"]
 
 
 def identifier(raw: str) -> tuple[Source, str]:
@@ -20,6 +20,15 @@ def identifier(raw: str) -> tuple[Source, str]:
         value = doi[len("10.48550/arxiv.") :]
     elif re.fullmatch(r"10\.\d{4,9}/[^\s\\{}]+", doi) and not set(doi.split("/")) & {".", ".."}:
         return "crossref", doi.lower()
+    bibcode = re.sub(
+        r"^(?:ads:\s*|https?://(?:ui\.adsabs\.harvard\.edu|scixplorer\.org)/abs/)",
+        "",
+        value,
+        flags=re.IGNORECASE,
+    )
+    bibcode = unquote(bibcode.removesuffix("/abstract"))
+    if re.fullmatch(r"\d{4}[A-Za-z0-9.&+_-]{15}", bibcode):
+        return "ads", bibcode
     work = re.sub(r"^https?://(?:api\.)?openalex\.org/(?:works/)?", "", value, flags=re.IGNORECASE)
     if re.fullmatch(r"W\d+", work, re.IGNORECASE):
         return "openalex", work.upper()
@@ -29,7 +38,7 @@ def identifier(raw: str) -> tuple[Source, str]:
     preprint = preprint.split("?")[0].split("#")[0].removesuffix(".pdf")
     if re.fullmatch(r"(?:\d{4}\.\d{4,5}|[a-zA-Z][a-zA-Z.-]*/\d{7})(?:v[1-9]\d*)?", preprint):
         return "arxiv", preprint
-    raise ValueError("Use a DOI, an arXiv ID or an OpenAlex work ID, such as W2741809807.")
+    raise ValueError("Use a DOI, arXiv ID, ADS bibcode or OpenAlex work ID.")
 
 
 def base_id(value: str) -> str:
@@ -37,7 +46,8 @@ def base_id(value: str) -> str:
 
 
 class Paper(BaseModel):
-    source: Source
+    source: Source | Literal["datacite"]
+    bibcode: str | None = None
     url: str
     title: str
     authors: list[str]
@@ -80,7 +90,7 @@ def crossref(item: dict) -> Paper:
     doi = item["DOI"].lower()
     return Paper(
         source="crossref",
-        url=f"https://doi.org/{doi}",
+        url=f"https://doi.org/{quote(doi, safe='/')}",
         doi=doi,
         title=clean(" ".join(item.get("title") or [])),
         authors=authors,
@@ -156,3 +166,59 @@ def arxiv_feed(content: bytes) -> list[Paper]:
             )
         )
     return papers
+
+
+def datacite(item: dict) -> Paper:
+    doi = item["doi"].lower()
+    abstract = next(
+        (
+            d["description"]
+            for d in item.get("descriptions", [])
+            if d.get("descriptionType") == "Abstract"
+        ),
+        None,
+    )
+    return Paper(
+        source="datacite",
+        doi=doi,
+        url=f"https://doi.org/{quote(doi, safe='/')}",
+        title=clean(item["titles"][0]["title"]),
+        year=item.get("publicationYear"),
+        authors=[a["name"] for a in item.get("creators", []) if a.get("name")],
+        kind=(item.get("types") or {}).get("resourceTypeGeneral"),
+        abstract=clean(abstract) if abstract else None,
+    )
+
+
+def ads(item: dict) -> Paper:
+    def first(name: str):
+        value = item.get(name)
+        if isinstance(value, list):
+            return value[0] if value else None
+        return value
+
+    code = item["bibcode"]
+    arxiv = next(
+        (v[6:] for v in item.get("identifier", []) if v.lower().startswith("arxiv:")), None
+    )
+    dois = [v.lower() for v in item.get("doi", []) if not v.lower().startswith("10.48550/arxiv.")]
+    authors = item.get("author") or []
+    return Paper(
+        source="ads",
+        bibcode=code,
+        url=f"https://ui.adsabs.harvard.edu/abs/{quote(code)}/abstract",
+        title=clean(first("title") or ""),
+        authors=authors,
+        authors_cut=(item.get("author_count") or 0) > len(authors),
+        year=item.get("year"),
+        abstract=item.get("abstract"),
+        doi=dois[0] if len(dois) == 1 else None,
+        arxiv=arxiv,
+        kind=item.get("doctype"),
+        venue=item.get("pub"),
+        volume=item.get("volume"),
+        issue=item.get("issue"),
+        pages=first("page_range") or first("page"),
+        citations=item.get("citation_count"),
+        open_url=f"https://arxiv.org/abs/{arxiv}" if arxiv else None,
+    )
