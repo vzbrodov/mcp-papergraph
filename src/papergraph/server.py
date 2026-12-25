@@ -15,7 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from . import authors, semantic
+from . import authors, semantic, watches
 from .audit import audit
 from .bibliography import build
 from .evidence import DEFAULT_TOPICS, SearchMode, review, table
@@ -51,7 +51,7 @@ Year = Annotated[int, Field(ge=1000, le=9999)]
 Topic = Annotated[str, Field(min_length=1, max_length=60)]
 
 
-def read_tool(function, annotations):
+def register_tool(function, annotations):
     @wraps(function)
     async def handler(*args, **kwargs):
         try:
@@ -63,20 +63,70 @@ def read_tool(function, annotations):
 
 
 def online_tool(function):
-    return read_tool(function, read)
+    return register_tool(function, read)
 
 
-def zotero_tool(function):
-    return read_tool(function, local)
+def local_tool(function):
+    return register_tool(function, local)
 
 
-@zotero_tool
+def watch_tool(function):
+    return register_tool(
+        function,
+        ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=True),
+    )
+
+
+def delete_tool(function):
+    return register_tool(
+        function,
+        ToolAnnotations(read_only_hint=False, destructive_hint=True, open_world_hint=False),
+    )
+
+
+@watch_tool
+async def save_watch(
+    name: Topic,
+    query: Query | None = None,
+    author_id: Query | None = None,
+    arxiv_ids: Annotated[list[PaperID], Field(min_length=1, max_length=10)] | None = None,
+    source: Literal["arxiv", "openalex"] | None = None,
+) -> dict[str, Any]:
+    """Save a named search locally and remember today's results. No background tasks.
+    Use query for arXiv or OpenAlex. An OpenAlex author ID or ORCID selects OpenAlex.
+    Use arxiv_ids alone to follow specific preprints. A versioned ID checks for newer versions now.
+    """
+    return await watches.save(library, name, query, author_id, arxiv_ids, source)
+
+
+@local_tool
+async def list_watches() -> dict[str, Any]:
+    """List saved searches, last checks and counts on this computer. No network requests."""
+    return watches.list_watches()
+
+
+@watch_tool
+async def check_watch(name: Topic, preview: bool = False) -> dict[str, Any]:
+    """Check one saved search for new records and higher arXiv versions.
+    Looks at up to 20 recent papers. Use preview to leave results unread.
+    By default the check marks results as seen. Pass up to ten paper_ids to build_bibliography.
+    """
+    return await watches.check(library, name, preview)
+
+
+@delete_tool
+async def remove_watch(name: Topic) -> dict[str, Any]:
+    """Delete a saved search and its local history only when the user asks to remove it."""
+    return watches.remove(name)
+
+
+@local_tool
 async def list_zotero_collections(offset: Offset = 0, limit: Limit = 20) -> dict[str, Any]:
     """List collections in My Library in the local Zotero app. Use collection_key with search_zotero."""
     return await safe(zotero.collections(offset, limit))
 
 
-@zotero_tool
+@local_tool
 async def search_zotero(
     query: Query | None = None,
     collection_key: ZoteroKey | None = None,
@@ -91,7 +141,7 @@ async def search_zotero(
     return await safe(zotero.search(query, collection_key, tag, offset, limit))
 
 
-@zotero_tool
+@local_tool
 async def open_zotero_item(
     item_key: ZoteroKey,
     include_notes: bool = False,

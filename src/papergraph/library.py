@@ -24,7 +24,7 @@ from .records import (
     openalex,
 )
 
-USER_AGENT = "mcp-papergraph/0.12 (https://github.com/vzbrodov/mcp-papergraph)"
+USER_AGENT = "mcp-papergraph/0.13 (https://github.com/vzbrodov/mcp-papergraph)"
 ARXIV = "https://export.arxiv.org/api/query"
 OPENALEX = "https://api.openalex.org/works"
 AUTHORS = "https://api.openalex.org/authors"
@@ -35,6 +35,13 @@ ADS_FIELDS = (
     "bibcode,title,author,author_count,year,abstract,doi,identifier,doctype,"
     "pub,volume,issue,page,page_range,citation_count"
 )
+
+
+def arxiv_query(query: str) -> str:
+    terms = re.findall(r"[\w.-]+", query)
+    if not terms:
+        raise LibraryError("Enter one or more words.")
+    return " AND ".join(f'all:"{t}"' for t in terms)
 
 
 class LibraryError(Exception):
@@ -97,12 +104,9 @@ class Library:
 
     async def search_one(self, source: Source, query: str, limit: int) -> list[Paper]:
         if source == "arxiv":
-            terms = re.findall(r"[\w.-]+", query)
-            if not terms:
-                raise LibraryError("Enter one or more words.")
             return await self.fetch(
                 ARXIV,
-                search_query=" AND ".join(f'all:"{t}"' for t in terms),
+                search_query=arxiv_query(query),
                 max_results=limit,
                 sortBy="relevance",
             )

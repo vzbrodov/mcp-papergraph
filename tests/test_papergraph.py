@@ -209,6 +209,10 @@ class Libraries(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(
                 {tool.name for tool in tools},
                 {
+                    "save_watch",
+                    "list_watches",
+                    "check_watch",
+                    "remove_watch",
                     "list_zotero_collections",
                     "search_zotero",
                     "open_zotero_item",
@@ -235,7 +239,13 @@ class Libraries(unittest.IsolatedAsyncioTestCase):
                     "compare_papers",
                 },
             )
-            self.assertTrue(all(t.annotations.read_only_hint for t in tools))
+            self.assertEqual(
+                {t.name for t in tools if not t.annotations.read_only_hint},
+                {"save_watch", "check_watch", "remove_watch"},
+            )
+            self.assertEqual(
+                {t.name for t in tools if t.annotations.destructive_hint}, {"remove_watch"}
+            )
             self.assertTrue(all(t.output_schema for t in tools if t.name != "view_pdf_page"))
             reply = await client.call_tool(
                 "check_bibliography", {"latex": r"\cite{abc}", "bibtex": ""}

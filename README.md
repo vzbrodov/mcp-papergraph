@@ -4,7 +4,8 @@ Find a paper, open its PDF and cite the exact page in LaTeX.
 
 PaperGraph is a small [MCP](https://modelcontextprotocol.io/) server. It runs on your
 computer. Search arXiv, OpenAlex, Crossref and NASA ADS.
-[Find an author](#find-an-author), [map citations](#map-citations) or
+[Watch for new papers](#watch-for-new-papers), [find an author](#find-an-author),
+[map citations](#map-citations) or
 [search your Zotero library](#use-your-zotero-library).
 [Prepare a literature review](#prepare-a-literature-review) and
 [build a bibliography](#cite-several-papers-at-once) before you submit a paper. You can also
@@ -190,6 +191,10 @@ Upload both files and click **Recompile**. This example uses the
 | `search_zotero` | Find saved papers by title, author, year, collection or tag. |
 | `open_zotero_item` | Get a citation, read notes or open a stored PDF. |
 | `search_papers` | Search by topic or title. Set `with_bibtex` to `true` for ready-to-use entries. |
+| `save_watch` | Save a search for a topic, an author or a list of preprints. |
+| `list_watches` | See your saved searches and when you last checked them. |
+| `check_watch` | Find new papers and new arXiv versions. |
+| `remove_watch` | Delete one saved search and its local history. |
 | `search_authors` | Find people by name, ORCID or OpenAlex author ID. |
 | `author_papers` | Filter one author's papers by year or topic. Get BibTeX if needed. |
 | `literature_review` | Compare up to five papers by topic. Get passages, page numbers and LaTeX notes. |
@@ -264,6 +269,82 @@ Build `north.tex` and `south.tex` with LaTeX and put both PDFs in your
 PDF folder. Run the example above without `themes` to get these
 [review notes](examples/review/review.md). The surveys counted 17 and
 23 stars in different fields. The numbers alone do not show a conflict.
+
+### Watch for new papers
+
+> Save an arXiv watch called Rotation for asteroid light curves.
+
+> Check Rotation. Show me new papers and new versions in separate lists.
+> Give me BibTeX for the two papers I choose.
+
+A watch is a saved search. PaperGraph checks it when you ask. It does
+not start a background service or send messages. The first check runs
+when you save the watch. It remembers the current papers as a starting
+point (`baseline`).
+
+Here are three examples for `save_watch`. Use one at a time.
+
+```json
+{"name": "Rotation", "query": "asteroid light curves"}
+```
+
+```json
+{"name": "Author", "author_id": "A123", "query": "open data"}
+```
+
+```json
+{"name": "Preprints", "arxiv_ids": ["2205.01833v2"]}
+```
+
+- **Topic.** The default is arXiv. Add `"source": "openalex"` to use
+  OpenAlex instead.
+- **Author.** Replace `A123` with an ID from [`search_authors`](#find-an-author).
+  You can also give a unique primary ORCID. PaperGraph saves the OpenAlex
+  author ID. Leave out `query` to follow all topics for this author.
+- **Preprints.** Give up to ten arXiv IDs or links. With a version like
+  `v2`, the first check already tells you if a newer version is available.
+  Future checks look for the latest version of each paper.
+
+Use `check_watch` with `{"name": "Rotation", "preview": true}` to leave
+changes unread. Leave out `preview` to mark them as seen. If the library
+fails, the last successful check stays in place.
+
+The `changes` list has two kinds of results. `new` means the watch has
+not seen this paper before. It can be an older paper that just entered
+the search results. `updated` means an arXiv version went up. Compare
+`previous_id` with `paper_id`. Send up to ten IDs from `paper_ids` to
+[`build_bibliography`](#cite-several-papers-at-once) or up to five to
+[`literature_review`](#prepare-a-literature-review).
+
+For topics and authors, each check reads at most 20 papers. The
+[arXiv API](https://info.arxiv.org/help/api/user-manual.html) sorts by
+last update. [OpenAlex](https://help.openalex.org/api/sorting/) sorts
+by publication date. A busy search can miss papers between checks. If
+`window_full` is true, use a narrower topic or check more often. Track
+important preprints by ID so they stay on the list.
+
+**Check from a terminal.** In the project folder, use the basic setup
+to run one of these commands.
+
+```sh
+uv run --no-sync papergraph-watch --name Rotation --preview
+uv run --no-sync papergraph-watch --all --json
+```
+
+For the search version, use `.venv-semantic/bin/papergraph-watch` or
+`.venv-semantic\Scripts\papergraph-watch.exe` on Windows. For a daily
+check, you can run the command with your own task scheduler. Use the full
+path to the command. Avoid running two arXiv checks at the same time.
+The command prints results and exits with code 1 if any check failed.
+Use `--preview` if you want to see the same changes later in your AI app.
+
+**Local data.** PaperGraph stores the search settings, check time, paper IDs
+and version numbers in `~/.papergraph/watches.sqlite3`. It does
+not store PDFs or API keys there. Apps using the same folder share the
+watches. To keep lists separate, set `PAPERGRAPH_WATCH_DIR` to an absolute
+folder path in the server environment. Use the same setting in the terminal.
+`list_watches` and `remove_watch` work offline. Removing a watch also removes
+its history. To change a search, use a new name or remove the old one first.
 
 ### Find an author
 
@@ -757,8 +838,8 @@ Set these optional values in the server environment. Keep keys out of Git.
 Online search sends your query to the libraries you select. Author search
 sends names, ORCID iDs or author IDs to OpenAlex. Paper lookups send paper IDs.
 Opening papers, checking claims, suggesting citations and
-running `--check-pdf` can download PDFs. The server does not save a search
-history. The key check runs locally.
+running `--check-pdf` can download PDFs. Only [saved watches](#watch-for-new-papers)
+keep a local search history. The key check runs locally.
 Your AI app may keep a copy of the chat.
 
 ## Run the tests
