@@ -9,8 +9,9 @@ computer. Search arXiv, OpenAlex, Crossref and NASA ADS.
 [map citations](#map-citations) or
 [search your Zotero library](#use-your-zotero-library).
 [Prepare a literature review](#prepare-a-literature-review) and
-[build a bibliography](#cite-several-papers-at-once) before you submit a paper. You can also
-[find missing citations](#find-missing-citations) and
+[build a bibliography](#cite-several-papers-at-once) as you write.
+[Check your draft before submission](#check-a-draft-before-submission),
+[find missing citations](#find-missing-citations) or
 [check claims in a draft](#check-the-claims-in-a-draft).
 
 ## Quick start
@@ -210,6 +211,7 @@ Upload both files and click **Recompile**. This example uses the
 | `verify_references` | Check up to ten IDs and compare titles and years with library records. |
 | `find_citation_gaps` | Find sentences that may need a source. |
 | `suggest_citations` | Check possible sources and suggest changes for LaTeX and BibTeX. |
+| `check_submission` | Check a draft, its sources and its bibliography in one report. |
 | `audit_citations` | Find passages for each claim in a draft. Flag changes in numbers or wording. |
 | `check_bibliography` | Paste LaTeX and BibTeX text. Find missing, unused and repeated keys. |
 
@@ -761,6 +763,77 @@ never writes these files. After a change, use `audit_citations` to check it.
 LaTeX commands, formulas and code blocks. It can miss a claim or flag a
 sentence that needs no source. The server can show a paper without an edit
 if the PDF is unavailable, the match is weak or it finds a possible conflict.
+
+### Check a draft before submission
+
+Try this in Codex or Claude.
+
+> Read main.tex and references.bib. Run check_submission on every page
+> of results. Use Survey.pdf for the key Survey. Stay offline. List broken
+> keys first, then show claims that need review. Give the line, source and
+> page for each finding. Tell me what you could not check. Keep my files unchanged.
+
+Your app passes the text of both files to PaperGraph. Here is a small example.
+
+```json
+{
+  "latex": "The sample included 18 stars \\cite{Survey}.",
+  "bibtex": "@misc{Survey, title={Star survey}, year={2024}}",
+  "pdfs": {"Survey": "source.pdf"}
+}
+```
+
+The default is **offline**. Put PDFs in your [PDF folder](#include-local-pdfs)
+or use files from the current session. The app can see your draft and the
+results. For a local check without an AI app, use the terminal command below.
+
+For an **online** check, ask the app to set `online` to `true`. PaperGraph
+sends paper IDs to libraries. It keeps the draft text out of library requests.
+It checks the title and year at the first use of each key and tries to find
+an open PDF for claims with no local copy. A journal DOI takes priority over
+a preprint. For an arXiv ID, the tool checks for a newer version. If it finds
+one, pass the two IDs in `compare_versions` to [compare versions](#compare-versions).
+Check the result before you update your entry. A newer paper may change the claim.
+
+**Read the report.** Each row has one main level and a list of `issues`.
+A sentence with two citation keys has two checks. Read all the issues in a row.
+
+| Level | What to do |
+| --- | --- |
+| `fix` | Add a missing entry or fix a duplicate key. |
+| `review` | Check a possible conflict, a missing citation, an unused entry or a warning about a source. |
+| `unchecked` | Supply a PDF, check the ID or retry a library request. |
+| `matched` | Read the passage in context. Matching text alone cannot prove a claim. |
+
+The MCP tool returns up to five checks at a time. Set `offset` to
+`next_offset` until it is null. Keep the input files and settings the same.
+`counts` and `claims_with_evidence` cover this page. `total` covers the draft.
+For a possible [citation gap](#find-missing-citations), use `insert_at` to
+review a suggested edit. For a claim, open `file` at the `page` and `offset`
+in its evidence with `read_pdf`. The tool reads common LaTeX commands.
+It does not run TeX or follow `\input`. The gap check looks for English sentences.
+
+**Check the whole draft in a terminal.** Run these commands in the project
+folder after setup. The first command writes a Markdown report. The second
+one checks online records and saves all the evidence as JSON.
+
+```sh
+uv run --no-sync papergraph-check main.tex references.bib > report.md
+uv run --no-sync papergraph-check main.tex references.bib --online --json > report.json
+```
+
+Add `--fail-on-fix` to exit with code 3 after printing a report with missing
+or duplicate keys. Other findings still need a reader.
+
+To try the [sample report](examples/submission/report.md), use pdfLaTeX
+and Poppler. The [draft](examples/submission/draft.tex) and the
+[source](examples/audit/source.tex) use fictional data.
+
+```sh
+mkdir -p dist
+pdflatex -no-shell-escape -output-directory=dist examples/audit/source.tex
+uv run --no-sync papergraph-check examples/submission/draft.tex examples/submission/references.bib --pdf-dir dist --pdf Survey=source.pdf --mode keyword
+```
 
 ### Check the claims in a draft
 

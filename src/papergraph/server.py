@@ -15,7 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from . import authors, semantic, versions, watches
+from . import authors, semantic, submission, versions, watches
 from .audit import audit
 from .bibliography import build
 from .evidence import DEFAULT_TOPICS, SearchMode, review, table
@@ -403,6 +403,27 @@ async def suggest_citations(
         pdfs or {},
         limit,
         mode,
+    )
+
+
+@online_tool
+async def check_submission(
+    latex: Text,
+    bibtex: Text,
+    pdfs: Annotated[dict[FileName, FileName], Field(max_length=500)] | None = None,
+    online: bool = False,
+    mode: SearchMode = "auto",
+    offset: Annotated[int, Field(ge=0, le=300_000)] = 0,
+    limit: Annotated[int, Field(ge=1, le=5)] = 5,
+) -> dict[str, Any]:
+    """Review a LaTeX draft before submission. Pass the .tex and .bib text.
+    Check keys, possible citation gaps and claims. Map keys to PDF names with pdfs.
+    Set online=true to check IDs, titles, years and arXiv versions and try open PDFs.
+    Follow next_offset until null. Counts cover this page. Read the evidence in context.
+    Pass compare_versions arguments from a newer version alert to compare_versions.
+    """
+    return await submission.check_submission(
+        library, latex, bibtex, pdfs, online, mode, offset, limit
     )
 
 
