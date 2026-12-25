@@ -5,7 +5,7 @@ Find a paper, open its PDF and cite the exact page in LaTeX.
 PaperGraph is a small [MCP](https://modelcontextprotocol.io/) server. It runs on your
 computer. Search arXiv, OpenAlex and Crossref. For astronomy, you can also
 use NASA ADS. Compare local PDFs and check a list of references
-before you submit a paper.
+before you submit a paper. You can also [check claims in a draft](#check-the-claims-in-a-draft).
 
 ## Quick start
 
@@ -132,6 +132,7 @@ Upload both files and click **Recompile**. This example uses the
 | `shared_references` | Find sources that two papers both cite. |
 | `cite_paper` | Get one BibTeX entry and a LaTeX command. You can choose the key. |
 | `verify_references` | Check up to ten IDs and compare titles and years with library records. |
+| `audit_citations` | Find passages for each claim in a draft. Flag changes in numbers or wording. |
 | `check_bibliography` | Paste LaTeX and BibTeX text. Find missing, unused and repeated keys. |
 
 For online records, use a DOI, an arXiv ID, an OpenAlex work ID, an ADS bibcode or a link.
@@ -315,6 +316,78 @@ For an [ADS query](https://ui.adsabs.harvard.edu/help/search/search-syntax), sel
 Use the `bibcode` from the result to get or cite the paper. To follow citations,
 PaperGraph needs a DOI or an arXiv ID from the ADS record. It sends this ID to OpenAlex.
 
+### Check the claims in a draft
+
+In Codex or Claude, open the folder with your draft and ask the app to do this.
+
+> Read main.tex and references.bib. Use PaperGraph to check every citation.
+> Read the passages in context. For each line and key, say if the source
+> supports the claim, contradicts it or leaves it unclear. Give the page and
+> a short reason. Point out missing sources. Leave my files unchanged.
+
+Your app reads the files and passes the text to `audit_citations`. The tool
+returns one row per citation key in each sentence, in file order. It checks
+up to five rows at a time. Keep the same input and set `offset` to `next_offset`
+until it is null. Each input text can have up to 300,000 characters.
+
+By default the tool looks for an open PDF using the DOI, arXiv eprint,
+ADS bibcode or a known link in the BibTeX entry. It sends only IDs to the
+libraries. Your AI app sees the draft and the results. The server ignores
+file paths in BibTeX. To use your own copy, map a key to a file from
+`list_pdfs` or `open_paper`. Set `fetch_open` to `false` to stay offline.
+
+```json
+{
+  "latex": "The sample included 18 stars \\cite{Survey}.",
+  "bibtex": "@misc{Survey, title={Star survey}}",
+  "pdfs": {"Survey": "source.pdf"},
+  "fetch_open": false
+}
+```
+
+| Result | What to check |
+| --- | --- |
+| `possible_conflict` | The wording is the same except for numbers or a word like “not”. Compare both sentences. |
+| `same_text` | A passage has the same words. Check the context and whether you need quotation marks. |
+| `needs_review` | Read the related passages and any warnings about the title, version or page. |
+| `no_passage` | The search found no passage. Try other words or check the page image. |
+| `missing_key`, `duplicate_key`, `missing_id` | Fix the entry or give a PDF for a key with no ID. |
+| `offline`, `unavailable` | The tool could not check the source. |
+| `check_sentence` | Check the text around the citation. It was empty, too long or had no search terms. |
+
+The tool finds passages and flags simple differences. Your AI app makes the
+final comparison. A similar sentence can describe a different group or test.
+Missing evidence leaves the claim unclear. Check `line`, `claim` and `key`,
+then use `file`, `page` and `offset` with `read_pdf`. Check local file mappings
+yourself. A local file name does not prove which paper it contains.
+
+The tool reads common commands like `\cite`, `\citep`, `\citet` and `\parencite`.
+It skips `\nocite`, comments and common code blocks. It uses sentence breaks
+to find claims. Abbreviations, math, custom commands and several claims in
+one sentence can confuse it. It does not run TeX, follow `\input` or expand
+BibTeX macros. Check each included file separately.
+
+#### Run a full check in the terminal
+
+After basic setup, run this from the project folder. It checks all rows
+and prints one JSON report. The report can contain private draft text.
+
+```sh
+uv run --no-sync papergraph-audit main.tex references.bib > report.json
+```
+
+Try the [offline example](examples/audit) with Poppler and pdfLaTeX.
+
+```sh
+mkdir -p dist
+pdflatex -no-shell-escape -output-directory=dist examples/audit/source.tex
+uv run --no-sync papergraph-audit examples/audit/draft.tex examples/audit/references.bib --offline --pdf-dir dist --pdf Survey=source.pdf
+```
+
+The example has one text match and two possible conflicts on PDF page 2.
+The draft changes 17 to 18 and drops the word “not”. You can repeat `--pdf`
+for other keys. Choose `--mode keyword` for a search by words only.
+
 ### Check your references
 
 Ask your app to read your BibTeX entries and call `verify_references`.
@@ -385,7 +458,7 @@ It only sees the text you send. It cannot read other files or run custom command
 
 Set these optional values in the server environment. Keep keys out of Git.
 Search sends your words to the libraries you select. Other online tools send paper IDs.
-Only `open_paper` and `--check-pdf` download PDFs. The server does not save a search
+Opening a paper, checking claims and running `--check-pdf` can download PDFs. The server does not save a search
 history. The key check runs locally.
 Your AI app may keep a copy of the chat.
 

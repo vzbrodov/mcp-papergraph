@@ -16,6 +16,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from . import semantic
+from .audit import audit
 from .evidence import DEFAULT_TOPICS, SearchMode, review, table
 from .latex import check, citation
 from .library import Library, LibraryError, safe
@@ -126,6 +127,25 @@ async def verify_references(
     A match checks the supplied fields only. It cannot confirm a claim in the paper.
     """
     return await verify(library, references)
+
+
+@online_tool
+async def audit_citations(
+    latex: Text,
+    bibtex: Text,
+    pdfs: Annotated[dict[FileName, FileName], Field(max_length=500)] | None = None,
+    fetch_open: bool = True,
+    offset: Annotated[int, Field(ge=0, le=300_000)] = 0,
+    limit: Annotated[int, Field(ge=1, le=5)] = 5,
+    mode: SearchMode = "auto",
+) -> dict[str, Any]:
+    """Check claims against cited papers. Read the .tex and .bib and pass their text.
+    Map keys to PDF names with pdfs. Other keys use online IDs unless fetch_open is false.
+    Repeat with next_offset until null. Read evidence in context with read_pdf.
+    For each line and key, report supported, contradicted or unclear with a page and reason.
+    Text matches alone do not prove support. Missing evidence means unclear.
+    """
+    return await audit(library, latex, bibtex, pdfs, fetch_open, offset, limit, mode)
 
 
 @server.tool(annotations=local)
