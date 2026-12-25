@@ -6,6 +6,8 @@ from collections import Counter
 
 from .records import Paper
 
+KEY = re.compile(r"[A-Za-z][A-Za-z0-9:_.-]{0,79}")
+SETUP = "\\bibliographystyle{plain}\n\\bibliography{references}"
 SPECIAL = {
     "\\": r"\textbackslash{}",
     "~": r"\textasciitilde{}",
@@ -34,7 +36,7 @@ def default_key(paper: Paper) -> str:
 
 def citation(paper: Paper, key: str | None = None) -> dict:
     key = key or default_key(paper)
-    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9:_.-]{0,79}", key):
+    if not KEY.fullmatch(key):
         raise ValueError("Start the key with a letter. Use letters, digits, dots, colons, _ or -.")
     if paper.authors_cut:
         raise ValueError("The author list is incomplete. Check the full record before you cite it.")
@@ -90,9 +92,20 @@ def citation(paper: Paper, key: str | None = None) -> dict:
         "type": kind,
         "bibtex": f"@{kind}{{{key},\n" + ",\n".join(lines) + "\n}",
         "latex": "\\cite{" + key + "}",
-        "setup": "\\bibliographystyle{plain}\n\\bibliography{references}",
+        "setup": SETUP,
         "notes": notes,
     }
+
+
+def free_key(base: str, used: set[str]) -> str:
+    """Choose a key outside the set of case-folded keys, within the 80 character limit."""
+    key = base
+    suffix = 2
+    while key.casefold() in used:
+        digits = str(suffix)
+        key = base[: 80 - len(digits)] + digits
+        suffix += 1
+    return key
 
 
 def page_cite(key: str, hit: dict) -> str:

@@ -5,8 +5,9 @@ Find a paper, open its PDF and cite the exact page in LaTeX.
 PaperGraph is a small [MCP](https://modelcontextprotocol.io/) server. It runs on your
 computer. Search arXiv, OpenAlex and Crossref. For astronomy, you can also
 use NASA ADS. You can also [search your Zotero library](#use-your-zotero-library).
-Compare local PDFs and check a list of references
-before you submit a paper. You can also [find missing citations](#find-missing-citations) and
+[Build a bibliography](#cite-several-papers-at-once), compare local PDFs and
+check a list of references before you submit a paper. You can also
+[find missing citations](#find-missing-citations) and
 [check claims in a draft](#check-the-claims-in-a-draft).
 
 ## Quick start
@@ -71,7 +72,8 @@ may save them in the chat. Only turn this on if you trust the app.
 
 - Use `list_zotero_collections` to find a `collection_key`. Pass it to
   `search_zotero` with a title, author, year or tag. To see more results,
-  use `next_offset` as the next `offset`.
+  use `next_offset` as the next `offset`. Pass the `citation_id` values to
+  [`build_bibliography`](#cite-several-papers-at-once) to cite several results.
 - Pass `item_key` to `open_zotero_item`. It returns the abstract, PDF list,
   BibTeX and a LaTeX command when available. It checks the Zotero citation
   key first, then `Citation Key:` in `Extra`. If both are empty, it uses
@@ -192,6 +194,7 @@ Upload both files and click **Recompile**. This example uses the
 | `follow_citations` | Use `references` for papers the authors cite. Use `citations` for papers that cite them. |
 | `shared_references` | Find sources that two papers both cite. |
 | `cite_paper` | Get one BibTeX entry and a LaTeX command. You can choose the key. |
+| `build_bibliography` | Cite up to ten papers together. Get only the new BibTeX entries. |
 | `verify_references` | Check up to ten IDs and compare titles and years with library records. |
 | `find_citation_gaps` | Find sentences that may need a source. |
 | `suggest_citations` | Check possible sources and suggest changes for LaTeX and BibTeX. |
@@ -359,6 +362,53 @@ An arXiv ID cites the preprint. Include the version, such as `v2`, if it matters
 If the authors give a journal DOI, use that DOI with `cite_paper` to get the journal
 record from Crossref. The two versions can have different titles or dates.
 OpenAlex can group several versions in one record.
+
+### Cite several papers at once
+
+> Use PaperGraph to cite arXiv:2205.01833v2 and DOI 10.7717/peerj.4375.
+> Check my references.bib first. Keep the keys I already use. Show me
+> the new entries and one LaTeX command for both papers.
+
+Give `build_bibliography` one to ten IDs. You can mix online IDs with
+`citation_id` values from `search_zotero`, such as `zotero:ABCD2345`.
+Put Zotero IDs first if you want their saved keys for new entries.
+
+Here is a small example. The first two IDs point to the same preprint.
+
+```json
+{
+  "paper_ids": ["2205.01833v2", "https://arxiv.org/abs/2205.01833v2", "10.7717/peerj.4375"],
+  "bibtex": "@misc{Priem2022, eprint={2205.01833v2}}",
+  "latex": "See also \\cite{Priem2022}."
+}
+```
+
+1. Pass the **full text** of your current `.bib` file as `bibtex`.
+   If you start a new file, leave it out. You can also pass the text of
+   your draft as `latex` to keep missing keys free.
+2. Check `results` in input order. The first item has `index` 1. In the
+   example, PaperGraph reuses `Priem2022` and skips the repeated ID.
+3. Add `append_bibtex` to `references.bib`. Paste `latex` into your draft.
+   If you need to set up BibTeX, put `setup` before `\end{document}`.
+   See the [LaTeX example](examples/main.tex).
+
+| Status | What it means |
+| --- | --- |
+| `added` | This is a new entry. If a key is taken, the tool adds a number. |
+| `reused` | Your file already has a matching entry. |
+| `duplicate` | An earlier item in this list has the same entry. See `same_as`. |
+| `review` | Check the record. A key, title or ID may conflict, or OpenAlex may mark the paper as retracted. |
+| `error` | Check the ID, library connection or record details. |
+
+The LaTeX command skips `review` and `error` items. Check the notes and
+the version of each paper. A journal DOI and an arXiv preprint can give
+two entries. Different arXiv versions also stay separate. Use simple BibTeX
+fields. The tool does not run LaTeX or expand BibTeX macros.
+
+PaperGraph leaves your files unchanged. It sends only public IDs to online
+libraries. For a local list, use only Zotero IDs. The tool reads each
+Zotero record without opening its notes or PDFs. It uses the ID in each
+entry to find matches. For a record with no ID, it checks the BibTeX fields.
 
 ### Search NASA ADS
 

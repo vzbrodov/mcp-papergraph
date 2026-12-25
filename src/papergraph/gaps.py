@@ -7,7 +7,7 @@ from itertools import islice
 
 from .audit import NEGATION, NUMBER, assess, normalize
 from .evidence import STOP, SearchMode, review, words
-from .latex import CITE, check, page_cite
+from .latex import CITE, KEY, check, free_key, page_cite
 from .library import Library, LibraryError
 from .manuscript import entries, paper_id, spans
 from .open_paper import open_copy
@@ -39,7 +39,6 @@ FILLER = STOP | set(
         "observed were being through into between"
     )
 )
-KEY = re.compile(r"[A-Za-z][A-Za-z0-9:_.-]{0,79}")
 
 
 def terms(text: str) -> list[str]:
@@ -121,11 +120,8 @@ def select_key(bib: dict, used: set[str], copy: dict) -> tuple[str, str | None]:
     if "citation" not in copy:
         raise ValueError(copy.get("citation_error", "Check the source record."))
     citation = copy["citation"]
-    base = key = citation["key"]
-    suffix = 2
-    while key.casefold() in used:
-        key = f"{base}{suffix}"
-        suffix += 1
+    base = citation["key"]
+    key = free_key(base, used)
     entry = citation["bibtex"].replace("{" + base + ",", "{" + key + ",", 1)
     return key, entry
 

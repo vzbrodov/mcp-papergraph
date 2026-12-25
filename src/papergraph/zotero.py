@@ -99,6 +99,7 @@ def describe(record: dict, full: bool = False) -> dict:
     saved, origin = cite_key(data)
     row = paper.summary() | {
         "item_key": item,
+        "citation_id": f"zotero:{item}",
         "select": f"zotero://select/library/items/{item}",
         "citation_key": saved or f"Zotero{item}",
         "key_source": origin,
@@ -208,18 +209,20 @@ class Zotero:
             "next_offset": more,
         }
 
+    async def record(self, item_key: str) -> dict:
+        record = await self.get(f"/items/{key(item_key)}")
+        if record["key"] != item_key:
+            raise LibraryError("Zotero returned a different paper.")
+        return describe(record, full=True)
+
     async def item(
         self, item_key: str, include_notes=False, with_pdf=False, attachment_key=None, offset=0
     ) -> dict:
-        path = f"/items/{key(item_key)}"
         if attachment_key is not None:
             key(attachment_key)
-        record = await self.get(path)
-        if record["key"] != item_key:
-            raise LibraryError("Zotero returned a different paper.")
-        result = describe(record, full=True)
+        result = await self.record(item_key)
         children, more = await self.page(
-            path + "/children",
+            f"/items/{item_key}/children",
             offset,
             20,
             itemType="attachment || note" if include_notes else "attachment",

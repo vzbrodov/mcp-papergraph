@@ -125,6 +125,7 @@ class ZoteroTests(unittest.IsolatedAsyncioTestCase):
         await self.api.search(None, COLLECTION, "-review", 0, 2)
         self.assertEqual(self.requests[-1].url.params["tag"], r"\-review")
         self.assertEqual(result["papers"][0]["citation_key"], "Survey")
+        self.assertEqual(result["papers"][0]["citation_id"], f"zotero:{ITEM}")
         self.assertNotIn("private", str(result).lower())
         self.assertNotIn("Details", str(result))
         with patch("sys.stdout", new_callable=io.StringIO) as output:

@@ -218,6 +218,7 @@ class Libraries(unittest.IsolatedAsyncioTestCase):
                     "follow_citations",
                     "shared_references",
                     "cite_paper",
+                    "build_bibliography",
                     "verify_references",
                     "audit_citations",
                     "find_citation_gaps",

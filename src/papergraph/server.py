@@ -17,6 +17,7 @@ from pydantic import Field
 
 from . import semantic
 from .audit import audit
+from .bibliography import build
 from .evidence import DEFAULT_TOPICS, SearchMode, review, table
 from .gaps import find_gaps, suggest
 from .latex import check, citation
@@ -81,6 +82,7 @@ async def search_zotero(
 ) -> dict[str, Any]:
     """Find local Zotero papers by title, creator, year, collection or tag. No public search.
     Pass item_key to open_zotero_item for the citation, notes or PDF.
+    Pass citation_id values to build_bibliography to cite several papers at once.
     """
     return await safe(zotero.search(query, collection_key, tag, offset, limit))
 
@@ -165,6 +167,20 @@ async def cite_paper(paper_id: PaperID, key: str | None = None) -> dict[str, Any
     """Get BibTeX and a LaTeX cite command. An arXiv ID cites the preprint. A journal DOI uses Crossref."""
     identifier(paper_id)
     return citation(await safe(library.lookup(paper_id)), key)
+
+
+@online_tool
+async def build_bibliography(
+    paper_ids: Annotated[list[PaperID], Field(min_length=1, max_length=10)],
+    bibtex: Text = "",
+    latex: Text = "",
+) -> dict[str, Any]:
+    """Build one LaTeX citation and return only the BibTeX entries to add.
+    Use public IDs or zotero:ITEMKEY from search_zotero. Zotero IDs stay local.
+    Pass existing .bib text to reuse keys and .tex text to reserve missing keys.
+    Check each result. The output skips errors and records that need review.
+    """
+    return await build(library, zotero, paper_ids, bibtex, latex)
 
 
 @online_tool
