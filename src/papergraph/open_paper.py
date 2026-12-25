@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 import httpx2 as http
 
 from .evidence import SearchMode, review
-from .latex import citation
+from .latex import citation, page_cite
 from .library import USER_AGENT, Library, LibraryError, safe
 from .pdf import MAX_BYTES, session_pdfs
 from .records import Paper, base_id, identifier, openalex
@@ -198,8 +198,7 @@ async def open_copy(
     for hit in hits:
         hit["page_url"] = f"{copy.url}#page={hit['page']}"
         if "citation" in result:
-            label = f"p.~{hit['printed_page']}" if hit["printed_page"] else f"PDF p.~{hit['page']}"
-            hit["latex"] = r"\cite[" + label + "]{" + result["citation"]["key"] + "}"
+            hit["latex"] = page_cite(result["citation"]["key"], hit)
     if "warning" in row:
         result["warning"] = row["warning"]
     return result | {

@@ -18,6 +18,7 @@ from pydantic import Field
 from . import semantic
 from .audit import audit
 from .evidence import DEFAULT_TOPICS, SearchMode, review, table
+from .gaps import find_gaps, suggest
 from .latex import check, citation
 from .library import Library, LibraryError, safe
 from .open_paper import open_copy
@@ -127,6 +128,50 @@ async def verify_references(
     A match checks the supplied fields only. It cannot confirm a claim in the paper.
     """
     return await verify(library, references)
+
+
+@server.tool(annotations=local)
+async def find_citation_gaps(
+    latex: Text,
+    offset: Annotated[int, Field(ge=0, le=300_000)] = 0,
+    limit: Limit = 10,
+    all_sentences: bool = False,
+) -> dict[str, Any]:
+    """Find English claims that may need a citation. No network calls.
+    Use all_sentences for other languages or a wider check. Pass insert_at to suggest_citations.
+    Check the suggested query before sending search words to libraries.
+    """
+    return find_gaps(latex, offset, limit, all_sentences)
+
+
+@online_tool
+async def suggest_citations(
+    latex: Text,
+    bibtex: Text,
+    insert_at: Annotated[int, Field(ge=1, le=300_000)],
+    query: Query | None = None,
+    sources: Annotated[list[Source], Field(min_length=1, max_length=4)] | None = None,
+    pdfs: Annotated[dict[FileName, FileName], Field(max_length=5)] | None = None,
+    limit: Annotated[int, Field(ge=1, le=3)] = 2,
+    mode: SearchMode = "auto",
+) -> dict[str, Any]:
+    """Suggest a source and draft edits for one result from find_citation_gaps.
+    Give short public search terms in query for online search. Omit query and map keys
+    to PDF names in pdfs for offline search. Limit applies to online results.
+    Check the evidence with read_pdf. Only use an edit if the source supports the claim.
+    Use the original draft and apply at most one alternative. No files are changed.
+    """
+    return await suggest(
+        library,
+        latex,
+        bibtex,
+        insert_at,
+        query,
+        sources or ["arxiv", "openalex", "crossref"],
+        pdfs or {},
+        limit,
+        mode,
+    )
 
 
 @online_tool

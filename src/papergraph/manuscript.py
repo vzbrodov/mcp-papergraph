@@ -23,7 +23,7 @@ def blank(match: re.Match) -> str:
     return re.sub(r"[^\n]", " ", match[0])
 
 
-def claims(latex: str):
+def spans(latex: str):
     """Keep original line numbers even when skipping notes, comments and code."""
     text = IGNORE.sub(blank, latex)
     start = text.find(r"\begin{document}")
@@ -34,11 +34,15 @@ def claims(latex: str):
     # Hide periods in optional notes and keys before looking for sentence ends.
     masked = CITE.sub(lambda m: "X" * len(m[0]), text)
     for boundary in BREAK.finditer(masked, start):
-        if CITE.search(text, start, boundary.start()):
-            yield from sentence(text, start, boundary.start(), lines)
+        yield text, start, boundary.start(), lines
         start = boundary.end()
-    if CITE.search(text, start):
-        yield from sentence(text, start, len(text), lines)
+    yield text, start, len(text), lines
+
+
+def claims(latex: str):
+    for text, start, end, lines in spans(latex):
+        if CITE.search(text, start, end):
+            yield from sentence(text, start, end, lines)
 
 
 def sentence(text: str, start: int, end: int, lines: list[int]):

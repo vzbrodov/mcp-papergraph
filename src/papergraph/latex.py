@@ -95,6 +95,11 @@ def citation(paper: Paper, key: str | None = None) -> dict:
     }
 
 
+def page_cite(key: str, hit: dict) -> str:
+    label = f"p.~{hit['printed_page']}" if hit["printed_page"] else f"PDF p.~{hit['page']}"
+    return r"\cite[" + label + "]{" + key + "}"
+
+
 CITE = re.compile(
     r"\\(?:cite[pt]?|nocite|autocite|parencite|textcite|footcite|citeauthor|citeyear)"
     r"\*?\s*(?:\[[^\]]*\]\s*){0,2}\{([^{}]+)\}"

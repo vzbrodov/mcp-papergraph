@@ -5,7 +5,8 @@ Find a paper, open its PDF and cite the exact page in LaTeX.
 PaperGraph is a small [MCP](https://modelcontextprotocol.io/) server. It runs on your
 computer. Search arXiv, OpenAlex and Crossref. For astronomy, you can also
 use NASA ADS. Compare local PDFs and check a list of references
-before you submit a paper. You can also [check claims in a draft](#check-the-claims-in-a-draft).
+before you submit a paper. You can also [find missing citations](#find-missing-citations) and
+[check claims in a draft](#check-the-claims-in-a-draft).
 
 ## Quick start
 
@@ -132,6 +133,8 @@ Upload both files and click **Recompile**. This example uses the
 | `shared_references` | Find sources that two papers both cite. |
 | `cite_paper` | Get one BibTeX entry and a LaTeX command. You can choose the key. |
 | `verify_references` | Check up to ten IDs and compare titles and years with library records. |
+| `find_citation_gaps` | Find sentences that may need a source. |
+| `suggest_citations` | Check possible sources and suggest changes for LaTeX and BibTeX. |
 | `audit_citations` | Find passages for each claim in a draft. Flag changes in numbers or wording. |
 | `check_bibliography` | Paste LaTeX and BibTeX text. Find missing, unused and repeated keys. |
 
@@ -316,6 +319,64 @@ For an [ADS query](https://ui.adsabs.harvard.edu/help/search/search-syntax), sel
 Use the `bibcode` from the result to get or cite the paper. To follow citations,
 PaperGraph needs a DOI or an arXiv ID from the ADS record. It sends this ID to OpenAlex.
 
+### Find missing citations
+
+Try this in Codex or Claude with Poppler installed.
+
+> Read main.tex and references.bib. Find claims that may need a source.
+> Search by topic, check the exact PDF page and show the evidence.
+> Suggest edits for both files. Reuse existing keys. Leave the files unchanged.
+
+1. Call `find_citation_gaps` with `latex`. It runs offline. It looks for
+   mentions of earlier work, numbers and general claims in English. It skips
+   sentences with citations and most statements about your own results.
+   Use `all_sentences: true` for a wider scan or other languages.
+2. For each gap, check the line and the suggested search words. Call
+   `suggest_citations` with the same `latex`, your `bibtex` and the
+   `insert_at` from the gap. Set `query` to short public search terms.
+   Search checks up to two online results by default. Use `limit` for one
+   to three. You can choose `sources` as in `search_papers`.
+3. Read the passages and check the page, units and version. Use `read_pdf`
+   with the file, page and offset. A word match can still be misleading.
+   Choose at most one edit per gap. If you cannot confirm the claim, leave
+   the gap open.
+
+**Private drafts** — leave out `query` and give `pdfs` to stay offline.
+You can map up to five BibTeX keys to local files. When you give `query`,
+the server sends those words to the selected libraries. Your AI app can
+see both input texts.
+
+For a local test, use the [sample source](examples/audit/source.tex) from the
+[offline example](#run-a-full-check-in-the-terminal). Put `source.pdf` in
+your shared PDF folder. Here is a complete call to `suggest_citations` for
+one sentence from [the draft](examples/audit/uncited.tex).
+
+```json
+{
+  "latex": "The sample included 17 stars.",
+  "bibtex": "@misc{Survey, title={Star survey}}",
+  "insert_at": 28,
+  "pdfs": {"Survey": "source.pdf"}
+}
+```
+
+The source gives 17 stars on PDF page 2. In this case the key already
+exists, so `edit.append_bibtex` is null. The proposed sentence reads
+
+```tex
+The sample included 17 stars~\cite[PDF p.~2]{Survey}.
+```
+
+For a new source, add `edit.append_bibtex` to the bibliography. Replace
+`edit.before` with `edit.after` at `gap.start`. Both offsets count characters
+from zero in the original text. Scan again if the draft changes. PaperGraph
+never writes these files. After a change, use `audit_citations` to check it.
+
+**Limits** — the scan is a first pass over plain sentences. It skips many
+LaTeX commands, formulas and code blocks. It can miss a claim or flag a
+sentence that needs no source. The server can show a paper without an edit
+if the PDF is unavailable, the match is weak or it finds a possible conflict.
+
 ### Check the claims in a draft
 
 In Codex or Claude, open the folder with your draft and ask the app to do this.
@@ -457,8 +518,9 @@ It only sees the text you send. It cannot read other files or run custom command
   PaperGraph only sends this token to ADS.
 
 Set these optional values in the server environment. Keep keys out of Git.
-Search sends your words to the libraries you select. Other online tools send paper IDs.
-Opening a paper, checking claims and running `--check-pdf` can download PDFs. The server does not save a search
+Online search sends your query to the libraries you select. Other lookups
+send paper IDs. Opening papers, checking claims, suggesting citations and
+running `--check-pdf` can download PDFs. The server does not save a search
 history. The key check runs locally.
 Your AI app may keep a copy of the chat.
 

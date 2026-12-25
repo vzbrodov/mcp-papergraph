@@ -217,6 +217,8 @@ class Libraries(unittest.IsolatedAsyncioTestCase):
                     "cite_paper",
                     "verify_references",
                     "audit_citations",
+                    "find_citation_gaps",
+                    "suggest_citations",
                     "check_bibliography",
                     "list_pdfs",
                     "read_pdf",

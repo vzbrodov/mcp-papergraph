@@ -31,6 +31,11 @@ class PageText(unittest.TestCase):
         self.assertEqual(hits[0]["matched_terms"], ["2.34", "period", "rotation"])
         self.assertTrue(pages[1].text[hits[0]["offset"] :].startswith(hits[0]["excerpt"]))
 
+    def test_skip_standalone_page_number(self):
+        pages = parse_pages("Results\n\n17\n\n1\fThe next page.\n\n2\f")
+        chunks = list(passages(pages))
+        self.assertEqual([c["excerpt"] for c in chunks], ["Results", "17", "The next page."])
+
     def test_references(self):
         pages = parse_pages("1. Results\nNo signal.\nReferences\nAuthor, 2023. Planet.")
         chunks = list(passages(pages))

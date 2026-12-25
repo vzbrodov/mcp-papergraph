@@ -77,7 +77,12 @@ def passages(pages: list[Page]):
                         end = space
                 raw = text[pos:end]
                 excerpt = raw.strip()
-                if excerpt:
+                footer = end == len(text) and excerpt in {
+                    str(page.number),
+                    page.printed,
+                    f"Page {page.number}",
+                }
+                if excerpt and not footer:
                     offset = pos + len(raw) - len(raw.lstrip())
                     yield page.location(offset) | {"excerpt": excerpt}
                 if end == right:
