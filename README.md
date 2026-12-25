@@ -4,7 +4,8 @@ Find a paper, open its PDF and cite the exact page in LaTeX.
 
 PaperGraph is a small [MCP](https://modelcontextprotocol.io/) server. It runs on your
 computer. Search arXiv, OpenAlex, Crossref and NASA ADS.
-[Watch for new papers](#watch-for-new-papers), [find an author](#find-an-author),
+[Watch for new papers](#watch-for-new-papers), [compare versions](#compare-versions),
+[find an author](#find-an-author),
 [map citations](#map-citations) or
 [search your Zotero library](#use-your-zotero-library).
 [Prepare a literature review](#prepare-a-literature-review) and
@@ -194,6 +195,7 @@ Upload both files and click **Recompile**. This example uses the
 | `save_watch` | Save a search for a topic, an author or a list of preprints. |
 | `list_watches` | See your saved searches and when you last checked them. |
 | `check_watch` | Find new papers and new arXiv versions. |
+| `compare_versions` | Compare two arXiv versions. Get page links, BibTeX and LaTeX. |
 | `remove_watch` | Delete one saved search and its local history. |
 | `search_authors` | Find people by name, ORCID or OpenAlex author ID. |
 | `author_papers` | Filter one author's papers by year or topic. Get BibTeX if needed. |
@@ -346,6 +348,71 @@ folder path in the server environment. Use the same setting in the terminal.
 `list_watches` and `remove_watch` work offline. Removing a watch also removes
 its history. To change a search, use a new name or remove the old one first.
 
+### Compare versions
+
+> Check my Rotation watch in preview mode. For each updated paper,
+> show the old and new results side by side. Give me a page link and
+> a LaTeX citation for each version.
+
+For an `updated` result from `check_watch`, pass `previous_id` and
+`paper_id` to `compare_versions`. You can also give two IDs directly.
+Use the same paper and put the older version first.
+
+```json
+{
+  "previous_id": "2205.01833v1",
+  "paper_id": "2205.01833v2",
+  "focus": "numbers"
+}
+```
+
+PaperGraph opens both PDFs. The `previous` and `current` records give
+the file names for this session. When the source has enough data, each
+record has its own `citation.bibtex`. Copy both entries to your `.bib`
+file. Use `before.latex` and `after.latex` to cite the two pages.
+Open `page_url` to check each page.
+
+**Compare local drafts offline.** Put both PDFs in your
+[PDF folder](#include-local-pdfs). Use `compare_pdf_versions` with
+names from `list_pdfs` or files you already opened in this session.
+
+```json
+{"previous_file": "v1.pdf", "file": "v3.pdf"}
+```
+
+See the [sample report](examples/versions/changes.md). The period
+changes from 4.2 to 4.8 hours. The authors also change an equation
+and add “do not” to their conclusion. The data are fictional. To try
+it, build [v1.tex](examples/versions/v1.tex) and
+[v3.tex](examples/versions/v3.tex) with `pdflatex`.
+
+**Read the report.** Both tools need [Poppler](#read-and-compare-local-pdfs).
+Each item in `changes` has a status of `added`, `removed` or `changed`.
+Use `before` and `after` to see the text. A missing side is `null`.
+Pass the file name as `filename` with `page` and `offset` to `read_pdf`.
+The `markdown` field gives a report you can share.
+
+| `focus` | What to look for |
+| --- | --- |
+| `all` | All edits. This is the default. |
+| `numbers` | Added, removed or changed numbers. See `values` on each side. |
+| `equations` | Lines that look like equations. Check the equation number when available. |
+| `sections` | New, missing or renamed headings. |
+| `conclusions` | Edits in a section called Conclusion or Conclusions. |
+| `negation` | A change in the use of “no”, “not” or “never”. |
+
+Use `next_offset` as `offset` for more results. Keep the same filter.
+The default `limit` is 10 and the maximum is 20. `total` counts matches
+for your filter. `counts` and `flag_counts` cover the full comparison.
+One edit can have several flags.
+
+PaperGraph skips sections called References or Bibliography unless you
+set `include_references` to `true`. It compares up to 8,000 passages per
+file. It ignores extra spaces and changes to section or equation numbers
+alone. It can miss a heading or split a sentence at a page break. A number
+can be a date or a citation. Figures and scanned pages can hide changes.
+Check the math and the meaning on both pages with `view_pdf_page`.
+
 ### Find an author
 
 > Find Jason Priem in OpenAlex. Show me the profiles with their institutions
@@ -488,6 +555,7 @@ one folder. Add `PAPERGRAPH_PDF_DIR` to the server settings and restart the app.
 | `read_pdf` | Read a page and see section names and possible equation numbers. |
 | `view_pdf_page` | See the page as an image. Check charts, tables and math. |
 | `find_evidence` | Find passages by words or meaning in up to five files. |
+| `compare_pdf_versions` | Compare an old draft and a new draft offline. |
 | `compare_papers` | Make a Markdown table with passages from two to five files. |
 
 Try this with your own papers.
@@ -542,7 +610,7 @@ The text tools read files up to 32 MiB, 200 pages and 2 MB of text.
 A scan may need OCR first. Some headings, columns and equations may be hard
 to read. Use `view_pdf_page` to check the original page in an app that supports images.
 
-These five tools work offline. They can read a file from `open_paper` or a PDF
+These six tools work offline. They can read a file from `open_paper` or a PDF
 directly in the folder you set. They skip hidden names and symbolic links. Your AI app
 receives file names, text or page images when it calls these tools. Only put
 papers you want it to see in that folder.
@@ -837,7 +905,7 @@ It only sees the text you send. It cannot read other files or run custom command
 Set these optional values in the server environment. Keep keys out of Git.
 Online search sends your query to the libraries you select. Author search
 sends names, ORCID iDs or author IDs to OpenAlex. Paper lookups send paper IDs.
-Opening papers, checking claims, suggesting citations and
+Opening papers, comparing arXiv versions, checking claims, suggesting citations and
 running `--check-pdf` can download PDFs. Only [saved watches](#watch-for-new-papers)
 keep a local search history. The key check runs locally.
 Your AI app may keep a copy of the chat.

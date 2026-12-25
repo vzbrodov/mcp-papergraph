@@ -212,6 +212,8 @@ class Libraries(unittest.IsolatedAsyncioTestCase):
                     "save_watch",
                     "list_watches",
                     "check_watch",
+                    "compare_versions",
+                    "compare_pdf_versions",
                     "remove_watch",
                     "list_zotero_collections",
                     "search_zotero",

@@ -15,7 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from . import authors, semantic, watches
+from . import authors, semantic, versions, watches
 from .audit import audit
 from .bibliography import build
 from .evidence import DEFAULT_TOPICS, SearchMode, review, table
@@ -108,10 +108,61 @@ async def list_watches() -> dict[str, Any]:
 @watch_tool
 async def check_watch(name: Topic, preview: bool = False) -> dict[str, Any]:
     """Check one saved search for new records and higher arXiv versions.
+    For an update, send previous_id and paper_id to compare_versions.
     Looks at up to 20 recent papers. Use preview to leave results unread.
     By default the check marks results as seen. Pass up to ten paper_ids to build_bibliography.
     """
     return await watches.check(library, name, preview)
+
+
+@online_tool
+async def compare_versions(
+    previous_id: PaperID,
+    paper_id: PaperID,
+    focus: versions.Focus = "all",
+    offset: Offset = 0,
+    limit: Limit = 10,
+    include_references: bool = False,
+) -> dict[str, Any]:
+    """Compare two explicit arXiv versions of one paper, older first, e.g. v1 then v3.
+    Use IDs from check_watch. Get PDF changes, page links and LaTeX citations.
+    Use next_offset to see more. Check math with view_pdf_page.
+    """
+    return await versions.arxiv(
+        library,
+        previous_id,
+        paper_id,
+        focus=focus,
+        offset=offset,
+        limit=limit,
+        include_references=include_references,
+    )
+
+
+@local_tool
+async def compare_pdf_versions(
+    previous_file: FileName,
+    file: FileName,
+    focus: versions.Focus = "all",
+    offset: Offset = 0,
+    limit: Limit = 10,
+    include_references: bool = False,
+) -> dict[str, Any]:
+    """Compare older and newer PDF files offline. Use list_pdfs or session files.
+    Return edits with page numbers and offsets for read_pdf. Use next_offset to see more.
+    Compare extracted text only. Check math with view_pdf_page.
+    """
+    if previous_file == file:
+        raise ValueError("Choose two different PDF files.")
+    return await asyncio.to_thread(
+        versions.compare,
+        {"file": previous_file},
+        {"file": file},
+        focus,
+        offset,
+        limit,
+        include_references,
+    )
 
 
 @delete_tool
