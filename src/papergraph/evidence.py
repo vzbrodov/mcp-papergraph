@@ -102,6 +102,7 @@ def rank(
     *,
     mode: SearchMode = "keyword",
     scores: list[float] | None = None,
+    match_sections: bool = False,
 ) -> list[dict]:
     tokens = [word for word in words(query) if word not in STOP]
     if not tokens:
@@ -116,6 +117,10 @@ def rank(
             continue
         body = words(chunk["excerpt"])
         matched = terms.intersection(body)
+        if match_sections:
+            if len(body) < 3 or chunk["excerpt"] == section:
+                continue
+            matched.update(terms.intersection(words(section)))
         similarity = scores[index] if scores is not None else None
         related = similarity is not None and similarity >= MIN_SIMILARITY
         if not related and (mode == "semantic" or not matched):
@@ -159,6 +164,8 @@ def review(
     limit: int,
     include_references: bool = False,
     mode: SearchMode = "auto",
+    *,
+    match_sections: bool = False,
 ) -> dict:
     if not topics or any(
         not name.strip() or not set(words(q)) - STOP for name, q in topics.items()
@@ -200,6 +207,7 @@ def review(
                 include_references,
                 mode=row["mode"],
                 scores=similarity.get(name),
+                match_sections=match_sections,
             )
             for name, query in topics.items()
         }

@@ -6,8 +6,8 @@ PaperGraph is a small [MCP](https://modelcontextprotocol.io/) server. It runs on
 computer. Search arXiv, OpenAlex, Crossref and NASA ADS.
 [Find an author](#find-an-author), [map citations](#map-citations) or
 [search your Zotero library](#use-your-zotero-library).
-[Build a bibliography](#cite-several-papers-at-once), compare local PDFs and
-check a list of references before you submit a paper. You can also
+[Prepare a literature review](#prepare-a-literature-review) and
+[build a bibliography](#cite-several-papers-at-once) before you submit a paper. You can also
 [find missing citations](#find-missing-citations) and
 [check claims in a draft](#check-the-claims-in-a-draft).
 
@@ -192,6 +192,7 @@ Upload both files and click **Recompile**. This example uses the
 | `search_papers` | Search by topic or title. Set `with_bibtex` to `true` for ready-to-use entries. |
 | `search_authors` | Find people by name, ORCID or OpenAlex author ID. |
 | `author_papers` | Filter one author's papers by year or topic. Get BibTeX if needed. |
+| `literature_review` | Compare up to five papers by topic. Get passages, page numbers and LaTeX notes. |
 | `map_papers` | See which papers cite each other. Get a diagram for GitHub or Graphviz. |
 | `open_paper` | Open one paper by ID. Add a question to get passages, page links and LaTeX. |
 | `get_paper` | Read the title, authors, year, abstract and links when available. |
@@ -207,6 +208,62 @@ Upload both files and click **Recompile**. This example uses the
 
 For online records, use a DOI, an arXiv ID, an OpenAlex work ID, an ADS bibcode or a link.
 For example, use `10.7717/peerj.4375`, `2205.01833v2` or `W2741809807`.
+
+### Prepare a literature review
+
+> Use PaperGraph to review three papers about asteroid rotation. Group them
+> by the methods they use. Check the data and limits. Show the page for
+> each finding and give me notes for LaTeX.
+
+Install [Poppler](https://poppler.freedesktop.org/) to read PDF text.
+Use `literature_review` with **one** of these inputs.
+
+| Input | What it does |
+| --- | --- |
+| `query` | Send a topic to online libraries. Try the first three records. Set `limit` to 1–5 to change this. |
+| `paper_ids` | Give up to five IDs. You can mix public IDs with [Zotero](#use-your-zotero-library) IDs like `zotero:ABCD2345`. |
+| `pdfs` | Map your BibTeX keys to [local PDF names](#read-and-compare-local-pdfs) or open files from this session. This option works offline. |
+
+For public search, `sources` defaults to arXiv, OpenAlex and Crossref.
+PaperGraph tries to open a PDF for each record. It skips papers marked
+as retracted and reports missing files. A record can lead to a preprint.
+Check `version` before you cite it. The number of readable papers can be
+smaller than the number you asked for.
+
+For a local review, try these arguments.
+
+```json
+{
+  "pdfs": {"North": "north.pdf", "South": "south.pdf"},
+  "themes": {"Rotation": "rotation period", "Planets": "second planet"},
+  "mode": "keyword"
+}
+```
+
+PaperGraph looks for methods, data, results and limits. Add up to four
+`themes` with your own search words. These words stay on your computer.
+The tool keeps one matching passage per topic and paper. It can use a
+section heading to find a passage. `shared_phrases` shows short phrases
+that occur in two or more papers.
+
+- Read `markdown` for a first comparison. Check `counts` and `errors` to
+  see which records or libraries were missing.
+- Look at `differences` for up to ten pairs of sentences with similar
+  wording and different numbers or negation. Check the samples, units and
+  conditions. The tool can miss differences when the wording changes.
+- In `papers`, use `file` with the `page` and `offset` from `evidence` to
+  check the passage with `read_pdf`. The review covers selected passages
+  only. It cannot show that the papers agree or disagree.
+- Paste `latex` into your draft. It contains short quotes and page citations
+  for papers with usable keys. For public and Zotero IDs, check `bibtex`
+  before adding the entries. For `pdfs`, use your existing `.bib` file.
+  The tool does not change your files.
+
+**Try the example.** The [two sample studies](examples/review) are fictional.
+Build `north.tex` and `south.tex` with LaTeX and put both PDFs in your
+PDF folder. Run the example above without `themes` to get these
+[review notes](examples/review/review.md). The surveys counted 17 and
+23 stars in different fields. The numbers alone do not show a conflict.
 
 ### Find an author
 

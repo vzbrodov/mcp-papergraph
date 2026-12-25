@@ -22,6 +22,7 @@ from .evidence import DEFAULT_TOPICS, SearchMode, review, table
 from .gaps import find_gaps, suggest
 from .latex import check, citation
 from .library import Library, LibraryError, safe
+from .literature import literature_review as make_review
 from .map import citation_map
 from .open_paper import open_copy
 from .pdf import list_files, page_png, read_page
@@ -148,6 +149,25 @@ async def map_papers(
     for paper_id in paper_ids:
         identifier(paper_id)
     return await safe(citation_map(library, paper_ids, limit))
+
+
+@online_tool
+async def literature_review(
+    query: Query | None = None,
+    paper_ids: Annotated[list[PaperID], Field(min_length=1, max_length=5)] | None = None,
+    pdfs: Annotated[dict[FileName, FileName], Field(min_length=1, max_length=5)] | None = None,
+    themes: Annotated[dict[Topic, Query], Field(min_length=1, max_length=4)] | None = None,
+    sources: Annotated[list[Source], Field(min_length=1, max_length=4)] | None = None,
+    limit: Annotated[int, Field(ge=1, le=5)] = 3,
+    mode: SearchMode = "auto",
+) -> dict[str, Any]:
+    """Prepare a literature review with PDF passages, page citations and differences to check.
+    Choose one input. Use query for public search (limit applies here), paper_ids for selected
+    public or zotero: IDs, or pdfs mapping BibTeX keys to local files for fully offline work.
+    Add themes as names and search terms. Compare methods, data, results and limits.
+    Read the pages in context before writing. Do not treat a difference as proof of a conflict.
+    """
+    return await make_review(library, zotero, query, paper_ids, pdfs, themes, sources, limit, mode)
 
 
 @online_tool
