@@ -45,7 +45,7 @@ def claims(latex: str):
             yield from sentence(text, start, end, lines)
 
 
-def sentence(text: str, start: int, end: int, lines: list[int]):
+def sentence(text: str, start: int, end: int, lines: list[int], *, track: bool = False):
     raw = text[start:end]
     claim = CITE.sub(" ", raw)
     claim = re.sub(r"\\(?:emph|textbf|textit|mathrm|text)\{([^{}]*)\}", r"\1", claim)
@@ -63,6 +63,8 @@ def sentence(text: str, start: int, end: int, lines: list[int]):
                     "citation": cite[0][:300],
                     "truncated": len(claim) > 1000,
                 }
+                if track:
+                    row["citation_start"] = start + cite.start()
                 if locator := re.search(r"\[(PDF\s+)?p\.[~\s]*(\d+)\]", cite[0], re.IGNORECASE):
                     row["locator"] = {
                         "field": "page" if locator[1] else "printed_page",
@@ -75,9 +77,10 @@ def sentence(text: str, start: int, end: int, lines: list[int]):
                 yield row
 
 
-def entries(bibtex: str) -> dict[str, list[dict]]:
+def entries(bibtex: str, *, locations: dict[str, list[int]] | None = None) -> dict[str, list[dict]]:
     """Split only on top-level commas. Skip comments, macros and nested field text."""
     text = re.sub(r"(?m)^[ \t]*%[^\n]*", "", bibtex)
+    lines = [m.start() for m in re.finditer("\n", text)] if locations is not None else []
     result = {}
     pos = 0
     while match := BIB_START.search(text, pos):
@@ -114,6 +117,8 @@ def entries(bibtex: str) -> dict[str, list[dict]]:
             if value.startswith(("{", '"')):
                 value = value[1:-1].strip()
             fields[name] = re.sub(r"\\([_%&#$])", r"\1", value)
+        if locations is not None:
+            locations.setdefault(parts[0], []).append(bisect_right(lines, match.start()) + 1)
         result.setdefault(parts[0], []).append(fields)
     return result
 

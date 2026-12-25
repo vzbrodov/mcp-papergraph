@@ -31,6 +31,15 @@ class ClientSetup(unittest.TestCase):
         with self.assertRaises(ValueError):
             setup.settings(self.home / "missing")
 
+    def test_project_setup(self):
+        entry = setup.settings(self.pdf_dir, tex_dir=self.home)
+        self.assertEqual(entry["env"]["PAPERGRAPH_TEX_DIR"], str(self.home.resolve()))
+        self.assertEqual(entry["env"]["PAPERGRAPH_PDF_DIR"], str(self.pdf_dir.resolve()))
+        for client in ("codex", "claude", "desktop"):
+            self.assertIn("PAPERGRAPH_TEX_DIR", setup.config_text(client, entry))
+        with self.assertRaisesRegex(ValueError, "tex-dir"):
+            setup.settings(None, tex_dir=self.home / "missing")
+
     def test_zotero_setup(self):
         entry = setup.settings(None, zotero=True)
         self.assertEqual(entry["env"], {"PAPERGRAPH_ZOTERO": "1"})

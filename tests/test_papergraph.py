@@ -232,6 +232,7 @@ class Libraries(unittest.IsolatedAsyncioTestCase):
                     "verify_references",
                     "audit_citations",
                     "check_submission",
+                    "check_project",
                     "find_citation_gaps",
                     "suggest_citations",
                     "check_bibliography",

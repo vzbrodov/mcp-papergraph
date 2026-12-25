@@ -23,7 +23,7 @@ NOTE = (
 )
 
 
-def plan(latex: str, bibliography: dict) -> list[dict]:
+def plan(latex: str, bibliography: dict, *, track: bool = False) -> list[dict]:
     """Keep line numbers and schedule just one record check per cited key."""
     rows = []
     used = set()
@@ -32,7 +32,7 @@ def plan(latex: str, bibliography: dict) -> list[dict]:
     for text, start, end, lines in spans(latex):
         if not CITE.search(text, start, end):
             continue
-        for row in sentence(text, start, end, lines):
+        for row in sentence(text, start, end, lines, track=track):
             rows.append(row | {"kind": "claim"})
         for match in CITE.finditer(text, start, end):
             if not match[0].startswith((r"\nocite", r"\citeauthor", r"\citeyear")):
@@ -41,13 +41,16 @@ def plan(latex: str, bibliography: dict) -> list[dict]:
                 if key == "*":
                     all_used = True
                 elif key:
-                    references.setdefault(key, bisect_right(lines, match.start()) + 1)
+                    references.setdefault(
+                        key, (bisect_right(lines, match.start()) + 1, match.start())
+                    )
     cited = {row["key"] for row in rows}
-    rows.extend(
-        {"kind": "reference", "key": key, "line": line}
-        for key, line in references.items()
-        if key not in cited
-    )
+    for key, (line, pos) in references.items():
+        if key not in cited:
+            row = {"kind": "reference", "key": key, "line": line}
+            if track:
+                row["citation_start"] = pos
+            rows.append(row)
     rows.extend(gap | {"kind": "gap"} for gap in uncited(latex, False))
     rows.sort(key=lambda row: row["line"])
     for row in rows:
@@ -221,6 +224,18 @@ def markdown(report):
         " / ".join(f"{key.title()} {n}" for key, n in report["counts"].items()),
         "",
     ]
+    if project := report.get("project"):
+        lines.extend(
+            [
+                f"Project — {plain(project['main_file'])}",
+                f"TeX files — {len(project['tex_files'])}. BibTeX files — {len(project['bib_files'])}.",
+                "",
+            ]
+        )
+        if project["skipped"]:
+            lines.extend(
+                ["Skipped by includeonly — " + ", ".join(map(plain, project["skipped"])), ""]
+            )
     if report["next_offset"] is not None:
         lines.extend([f"More checks start at offset {report['next_offset']}.", ""])
     if not report["total"]:
@@ -232,11 +247,18 @@ def markdown(report):
         lines.extend(["## " + level.title(), ""])
         for row in group:
             label = f"Line {row['line']}" if "line" in row else "Bibliography"
+            if "tex_file" in row:
+                label = f"{plain(row['tex_file'])}, line {row['line']}"
             if "key" in row:
                 label += " / " + plain(row["key"])
             lines.append(
                 f"- **{label}**" + (" — " + plain(row["claim"]) if row.get("claim") else "")
             )
+            if row.get("bib_locations"):
+                locations = [
+                    f"{plain(loc['file'])}, line {loc['line']}" for loc in row["bib_locations"]
+                ]
+                lines.append("  - " + " / ".join(locations))
             for finding in row["issues"]:
                 lines.append("  - " + plain(finding["message"]))
             if row.get("evidence"):
@@ -267,6 +289,20 @@ async def check_submission(
 ) -> dict:
     bibliography = entries(bibtex)
     tasks = plan(latex, bibliography)
+    return await run_checks(library, bibliography, tasks, pdfs, online, mode, offset, limit)
+
+
+async def run_checks(
+    library: Library,
+    bibliography: dict,
+    tasks: list[dict],
+    pdfs: dict | None,
+    online: bool,
+    mode: SearchMode,
+    offset: int,
+    limit: int | None,
+    project: dict | None = None,
+) -> dict:
     end = offset + limit if limit is not None else len(tasks)
     rows = tasks[offset:end]
     for batch in batched(rows, 5):
@@ -297,4 +333,6 @@ async def check_submission(
         "checks": rows,
         "note": NOTE,
     }
+    if project is not None:
+        result["project"] = project
     return result | {"markdown": markdown(result)}

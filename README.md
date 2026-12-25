@@ -10,7 +10,8 @@ computer. Search arXiv, OpenAlex, Crossref and NASA ADS.
 [search your Zotero library](#use-your-zotero-library).
 [Prepare a literature review](#prepare-a-literature-review) and
 [build a bibliography](#cite-several-papers-at-once) as you write.
-[Check your draft before submission](#check-a-draft-before-submission),
+[Check a LaTeX project](#check-a-latex-project),
+[review a draft before submission](#check-a-draft-before-submission),
 [find missing citations](#find-missing-citations) or
 [check claims in a draft](#check-the-claims-in-a-draft).
 
@@ -211,6 +212,7 @@ Upload both files and click **Recompile**. This example uses the
 | `verify_references` | Check up to ten IDs and compare titles and years with library records. |
 | `find_citation_gaps` | Find sentences that may need a source. |
 | `suggest_citations` | Check possible sources and suggest changes for LaTeX and BibTeX. |
+| `check_project` | Follow chapters and several BibTeX files. See file names and line numbers. |
 | `check_submission` | Check a draft, its sources and its bibliography in one report. |
 | `audit_citations` | Find passages for each claim in a draft. Flag changes in numbers or wording. |
 | `check_bibliography` | Paste LaTeX and BibTeX text. Find missing, unused and repeated keys. |
@@ -763,6 +765,88 @@ never writes these files. After a change, use `audit_citations` to check it.
 LaTeX commands, formulas and code blocks. It can miss a claim or flag a
 sentence that needs no source. The server can show a paper without an edit
 if the PDF is unavailable, the match is weak or it finds a possible conflict.
+
+### Check a LaTeX project
+
+If your paper has several chapters, start with the main TeX file.
+Try this command from the PaperGraph folder after setup.
+
+```sh
+uv run --no-sync papergraph-check examples/project/main.tex
+```
+
+PaperGraph follows the files in the project and prints a Markdown report.
+Add `--json` for the full data or `--online` to check library records and
+look for open PDFs. If you give a second file, such as `references.bib`,
+the command checks [only that pair of files](#check-a-draft-before-submission).
+
+**In Codex or Claude**, ask your app to do this.
+
+> Use check_project on main.tex. Check all pages of results offline.
+> Show each problem with the chapter name and line number. If two files
+> use the same BibTeX key for different papers, show both entries.
+
+You can pass the text in `files` without giving the server a folder.
+Include every file the project needs. PaperGraph only uses this map for
+the TeX and BibTeX files, even if a project folder is set.
+
+```json
+{
+  "main_file": "main.tex",
+  "files": {
+    "main.tex": "\\input{chapters/data}\n\\bibliography{refs}",
+    "chapters/data.tex": "The sample included 17 stars \\cite{Survey}.",
+    "refs.bib": "@misc{Survey, title={Star survey}, year={2024}}"
+  }
+}
+```
+
+**For a large project**, share its folder at setup. Choose one command.
+If you already connected the server, [change the setup](#check-or-change-your-setup) first.
+
+```sh
+uv run setup_mcp.py codex --tex-dir "/path/to/thesis"
+uv run setup_mcp.py claude --tex-dir "/path/to/thesis"
+uv run setup_mcp.py desktop --tex-dir "/path/to/thesis"
+```
+
+This sets `PAPERGRAPH_TEX_DIR`. Your app can now call `check_project`
+with just `{"main_file": "main.tex"}`. It can ask the server to read
+other TeX and BibTeX files under this folder too. Choose only a folder
+you want to share. Access is off by default. Use `--pdf-dir` separately
+for [source PDFs](#include-local-pdfs).
+
+**Read the results.** The [sample report](examples/project/report.md)
+shows a difference between 18 stars in [a chapter](examples/project/chapters/count.tex)
+and 17 in the source. The data are fictional. To repeat the PDF check,
+install Poppler and pdfLaTeX and run these commands.
+
+```sh
+mkdir -p dist
+pdflatex -no-shell-escape -output-directory=dist examples/audit/source.tex
+uv run --no-sync papergraph-check examples/project/main.tex --pdf-dir dist --pdf Survey=source.pdf --mode keyword
+```
+
+- `tex_file` and `line` point to the citation or sentence in the original file.
+  `bib_locations` gives up to ten matching entries and their lines.
+- `file` in a claim is the source PDF. Use it with `page` and `offset`
+  from the evidence to call `read_pdf`.
+- For a possible citation gap, `insert_at` refers to the text in `tex_file`.
+  It is absent if the sentence crosses file boundaries.
+- The MCP tool returns up to five checks per call. Use `next_offset` as
+  `offset` until it is null. Keep the same files and options.
+
+**What the reader follows.** Use `\input`, `\include`, `\bibliography{a,b}`
+or `\addbibresource{refs.bib}` with plain file names. Paths start at the
+project folder, even inside a chapter. The terminal uses the folder of
+the main file. Use forward slashes. Hidden files, links and paths outside
+the project are blocked. A missing file or an input cycle stops the check.
+
+PaperGraph reads UTF-8 files. It does not run TeX, expand macros or evaluate
+conditions. It lists chapters skipped by `\includeonly`. Check the full
+project before removing an unused entry. The limits are 100 files, 2 MB of
+source text, 20 levels, 250 TeX file reads and one million characters after
+joining files. In `files`, each text can have up to 300,000 characters.
 
 ### Check a draft before submission
 

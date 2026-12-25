@@ -26,6 +26,7 @@ def settings(
     semantic: bool = False,
     zotero: bool = False,
     zotero_storage: Path | None = None,
+    tex_dir: Path | None = None,
 ) -> dict:
     entry = {"command": str(SEMANTIC_SERVER if semantic else SERVER)}
     if pdf_dir is not None:
@@ -33,6 +34,11 @@ def settings(
         if not folder.is_dir():
             raise ValueError("Choose an existing folder for --pdf-dir.")
         entry["env"] = {"PAPERGRAPH_PDF_DIR": str(folder)}
+    if tex_dir is not None:
+        folder = tex_dir.expanduser().resolve()
+        if not folder.is_dir():
+            raise ValueError("Choose an existing project folder for --tex-dir.")
+        entry.setdefault("env", {})["PAPERGRAPH_TEX_DIR"] = str(folder)
     if zotero or zotero_storage:
         entry.setdefault("env", {})["PAPERGRAPH_ZOTERO"] = "1"
         if zotero_storage:
@@ -133,6 +139,7 @@ def register_cli(client: str, entry: dict) -> None:
                     (found.get("env") or {}).get(k) == entry.get("env", {}).get(k)
                     for k in (
                         "PAPERGRAPH_PDF_DIR",
+                        "PAPERGRAPH_TEX_DIR",
                         "PAPERGRAPH_ZOTERO",
                         "PAPERGRAPH_ZOTERO_STORAGE",
                     )
@@ -173,6 +180,7 @@ def install(entry: dict, model_dir: Path | None = None) -> None:
         subprocess.run(prepare, check=True)
     env = os.environ.copy()
     env.pop("PAPERGRAPH_PDF_DIR", None)
+    env.pop("PAPERGRAPH_TEX_DIR", None)
     env.update(entry.get("env", {}))
     subprocess.run([str(server), "--self-test"], env=env, check=True, timeout=40)
 
@@ -180,6 +188,9 @@ def install(entry: dict, model_dir: Path | None = None) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("client", choices=["codex", "claude", "desktop"])
+    parser.add_argument(
+        "--tex-dir", type=Path, help="Share a LaTeX project folder with the client."
+    )
     parser.add_argument("--pdf-dir", type=Path, help="Share PDFs in this folder with the client.")
     parser.add_argument(
         "--print-config", action="store_true", help="Print settings only. No changes."
@@ -205,6 +216,7 @@ def main() -> None:
             args.semantic or args.model_dir is not None,
             args.zotero,
             args.zotero_storage,
+            args.tex_dir,
         )
         if args.print_config:
             print(config_text(args.client, entry))

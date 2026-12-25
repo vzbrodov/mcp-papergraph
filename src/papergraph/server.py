@@ -15,7 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from . import authors, semantic, submission, versions, watches
+from . import authors, project, semantic, submission, versions, watches
 from .audit import audit
 from .bibliography import build
 from .evidence import DEFAULT_TOPICS, SearchMode, review, table
@@ -407,6 +407,34 @@ async def suggest_citations(
 
 
 @online_tool
+async def check_project(
+    main_file: FileName = "main.tex",
+    files: Annotated[dict[FileName, Text], Field(max_length=100)] | None = None,
+    pdfs: Annotated[dict[FileName, FileName], Field(max_length=500)] | None = None,
+    online: bool = False,
+    mode: SearchMode = "auto",
+    offset: Offset = 0,
+    limit: Annotated[int, Field(ge=1, le=5)] = 5,
+) -> dict[str, Any]:
+    """Check a multi-file LaTeX project, including input, include and BibTeX files.
+    Use relative paths from PAPERGRAPH_TEX_DIR or pass a complete map of file names to text
+    in files. The map never reads project files from disk. Map citation keys to PDFs in pdfs.
+    Offline by default. Set online=true for library records, arXiv updates and open PDFs.
+    Follow next_offset until null. Report tex_file, line and bib_locations for each issue.
+    """
+    return await project.check_project(
+        library,
+        main_file,
+        files=files,
+        pdfs=pdfs,
+        online=online,
+        mode=mode,
+        offset=offset,
+        limit=limit,
+    )
+
+
+@online_tool
 async def check_submission(
     latex: Text,
     bibtex: Text,
@@ -608,6 +636,15 @@ async def self_test() -> int:
                 print("The bibliography test failed.")
                 return 1
             print(f"MCP: OK ({len(tools)} tools). Bibliography check: OK.")
+            test_project = await client.call_tool(
+                "check_project",
+                {"files": {"main.tex": r"\input{part}", "part.tex": r"Test \cite{sample}."}},
+            )
+            checks = (test_project.structured_content or {}).get("checks", [])
+            if test_project.is_error or not checks or checks[0].get("tex_file") != "part.tex":
+                print("The LaTeX project test failed.")
+                return 1
+            print("LaTeX project check: OK.")
             if semantic.installed():
                 scores = await asyncio.to_thread(
                     semantic.similarities,
