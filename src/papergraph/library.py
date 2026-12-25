@@ -24,7 +24,7 @@ from .records import (
     openalex,
 )
 
-USER_AGENT = "mcp-papergraph/0.8 (https://github.com/vzbrodov/mcp-papergraph)"
+USER_AGENT = "mcp-papergraph/0.9 (https://github.com/vzbrodov/mcp-papergraph)"
 ARXIV = "https://export.arxiv.org/api/query"
 OPENALEX = "https://api.openalex.org/works"
 CROSSREF = "https://api.crossref.org/works"

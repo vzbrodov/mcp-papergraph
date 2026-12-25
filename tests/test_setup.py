@@ -31,6 +31,18 @@ class ClientSetup(unittest.TestCase):
         with self.assertRaises(ValueError):
             setup.settings(self.home / "missing")
 
+    def test_zotero_setup(self):
+        entry = setup.settings(None, zotero=True)
+        self.assertEqual(entry["env"], {"PAPERGRAPH_ZOTERO": "1"})
+        both = setup.settings(self.pdf_dir, semantic=True, zotero_storage=self.home)
+        self.assertEqual(both["env"]["PAPERGRAPH_ZOTERO_STORAGE"], str(self.home.resolve()))
+        self.assertEqual(both["env"]["PAPERGRAPH_ZOTERO"], "1")
+        self.assertIn("PAPERGRAPH_PDF_DIR", both["env"])
+        for client in ("codex", "claude", "desktop"):
+            self.assertIn("PAPERGRAPH_ZOTERO", setup.config_text(client, both))
+        with self.assertRaises(ValueError):
+            setup.settings(None, zotero_storage=self.home / "absent")
+
     def test_claude_command(self):
         args = setup.add_command("claude", self.entry)
         self.assertEqual(

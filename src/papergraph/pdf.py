@@ -134,7 +134,9 @@ class SessionPDFs:
     def read(self, name: str) -> bytes:
         with self.lock:
             if name not in self.entries:
-                raise ValueError("This PDF is no longer in memory. Call open_paper again.")
+                raise ValueError(
+                    "This PDF is no longer in memory. Call open_paper or open_zotero_item again."
+                )
             self.entries.move_to_end(name)
             return self.entries[name][1]
 
@@ -153,9 +155,14 @@ def pdf_stream(filename: str):
         return
     if not valid_name(filename):
         raise ValueError("Use a PDF file name from list_pdfs, with no folder or URL.")
-    path = folder() / filename
+    with local_stream(folder() / filename) as stream:
+        yield stream
+
+
+@contextmanager
+def local_stream(path: Path):
     if path.is_symlink() or not path.is_file():
-        raise ValueError("PDF not found. Use list_pdfs to see the available files.")
+        raise ValueError("PDF not found. Check the folder or download the file first.")
     # Pass the open file on stdin. No user value becomes a command or a flag.
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     with os.fdopen(os.open(path, flags), "rb", buffering=0) as stream:

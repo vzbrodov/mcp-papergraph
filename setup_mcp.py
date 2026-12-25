@@ -21,13 +21,25 @@ SERVER = ROOT / ".venv" / BIN / COMMAND
 SEMANTIC_SERVER = ROOT / ".venv-semantic" / BIN / COMMAND
 
 
-def settings(pdf_dir: Path | None, semantic: bool = False) -> dict:
+def settings(
+    pdf_dir: Path | None,
+    semantic: bool = False,
+    zotero: bool = False,
+    zotero_storage: Path | None = None,
+) -> dict:
     entry = {"command": str(SEMANTIC_SERVER if semantic else SERVER)}
     if pdf_dir is not None:
         folder = pdf_dir.expanduser().resolve()
         if not folder.is_dir():
             raise ValueError("Choose an existing folder for --pdf-dir.")
         entry["env"] = {"PAPERGRAPH_PDF_DIR": str(folder)}
+    if zotero or zotero_storage:
+        entry.setdefault("env", {})["PAPERGRAPH_ZOTERO"] = "1"
+        if zotero_storage:
+            storage = zotero_storage.expanduser().resolve()
+            if not storage.is_dir():
+                raise ValueError("Choose the existing Zotero storage folder.")
+            entry["env"]["PAPERGRAPH_ZOTERO_STORAGE"] = str(storage)
     return entry
 
 
@@ -117,8 +129,14 @@ def register_cli(client: str, entry: dict) -> None:
                 and found.get("type") == "stdio"
                 and found.get("command") == entry["command"]
                 and not found.get("args")
-                and (found.get("env") or {}).get("PAPERGRAPH_PDF_DIR")
-                == entry.get("env", {}).get("PAPERGRAPH_PDF_DIR")
+                and all(
+                    (found.get("env") or {}).get(k) == entry.get("env", {}).get(k)
+                    for k in (
+                        "PAPERGRAPH_PDF_DIR",
+                        "PAPERGRAPH_ZOTERO",
+                        "PAPERGRAPH_ZOTERO_STORAGE",
+                    )
+                )
             ):
                 return
         raise ValueError(f"An entry already exists. Check it with {client} mcp get papergraph.")
@@ -174,9 +192,20 @@ def main() -> None:
         type=Path,
         help="Use local MiniLM files instead of downloading them. Enables --semantic.",
     )
+    parser.add_argument(
+        "--zotero", action="store_true", help="Read My Library in the local Zotero app."
+    )
+    parser.add_argument(
+        "--zotero-storage", type=Path, help="Use a custom Zotero storage folder. Enables --zotero."
+    )
     args = parser.parse_args()
     try:
-        entry = settings(args.pdf_dir, args.semantic or args.model_dir is not None)
+        entry = settings(
+            args.pdf_dir,
+            args.semantic or args.model_dir is not None,
+            args.zotero,
+            args.zotero_storage,
+        )
         if args.print_config:
             print(config_text(args.client, entry))
             return

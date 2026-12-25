@@ -46,7 +46,7 @@ def base_id(value: str) -> str:
 
 
 class Paper(BaseModel):
-    source: Source | Literal["datacite"]
+    source: Source | Literal["datacite", "zotero"]
     bibcode: str | None = None
     url: str
     title: str

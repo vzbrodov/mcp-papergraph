@@ -4,7 +4,8 @@ Find a paper, open its PDF and cite the exact page in LaTeX.
 
 PaperGraph is a small [MCP](https://modelcontextprotocol.io/) server. It runs on your
 computer. Search arXiv, OpenAlex and Crossref. For astronomy, you can also
-use NASA ADS. Compare local PDFs and check a list of references
+use NASA ADS. You can also [search your Zotero library](#use-your-zotero-library).
+Compare local PDFs and check a list of references
 before you submit a paper. You can also [find missing citations](#find-missing-citations) and
 [check claims in a draft](#check-the-claims-in-a-draft).
 
@@ -33,6 +34,62 @@ no API keys or online libraries.
 **Try an open PDF** — install [Poppler](https://poppler.freedesktop.org/) and
 ask your app to [find a passage and cite it](#open-a-paper-and-cite-a-page).
 You can use this with the basic setup. You do not need a PDF folder.
+
+### Use your Zotero library
+
+You can read **My Library** in the Zotero desktop app. This option is off
+by default. You do not need a Zotero account or an API key.
+
+1. In Zotero, open **Settings → Advanced**. Turn on
+   [Allow other applications on this computer to communicate with Zotero](https://www.zotero.org/support/dev/web_api/v3/local_api).
+   Keep Zotero open.
+2. If you already use PaperGraph, [remove the old entry](#check-or-change-your-setup).
+   Pick one command below. Keep any other options you use, such as `--semantic`.
+3. Restart your AI app and open a new chat.
+
+```sh
+uv run setup_mcp.py codex --zotero
+uv run setup_mcp.py claude --zotero
+uv run setup_mcp.py desktop --zotero
+```
+
+> Find papers by Priem in my Zotero library. Show the titles and years.
+> Give me BibTeX and a LaTeX citation for the 2022 paper. Keep my citation key.
+
+> Open the saved PDF for that paper. Find the page that describes the data.
+> Show the passage and the page number. Use only my local files.
+
+To test the connection, run `uv run --no-sync mcp-papergraph --check-zotero`
+in the project folder. For the search version, use the
+[server in `.venv-semantic`](#check-or-change-your-setup) with `--check-zotero`.
+The test prints the connection status and keeps your collection names private.
+
+**What your app can read** — the Zotero tools use the local API on
+`127.0.0.1:23119`. They only read data. They can search all of My Library.
+A collection filter limits one search. Your AI app receives the results and
+may save them in the chat. Only turn this on if you trust the app.
+
+- Use `list_zotero_collections` to find a `collection_key`. Pass it to
+  `search_zotero` with a title, author, year or tag. To see more results,
+  use `next_offset` as the next `offset`.
+- Pass `item_key` to `open_zotero_item`. It returns the abstract, PDF list,
+  BibTeX and a LaTeX command when available. It checks the Zotero citation
+  key first, then `Citation Key:` in `Extra`. If both are empty, it uses
+  `Zotero` plus the item key. It does not save this key in Zotero.
+  Check the entry before use. Some item types use `@misc`.
+- Set `include_notes` to `true` to read notes attached to the paper. Each
+  preview has up to 1,500 characters. The tool skips notes by default.
+- Set `with_pdf` to `true` to open one stored PDF. If there are several,
+  choose an `attachment_key` from the list. Pass `file` to `read_pdf` or
+  `find_evidence`. For a [local draft check](#check-the-claims-in-a-draft),
+  pass `pdfs` to `audit_citations` and set `fetch_open` to `false`.
+
+For PDFs, install [Poppler](https://poppler.freedesktop.org/) and open the
+attachment in Zotero once to make sure it is on your computer. PaperGraph
+reads stored copies in `~/Zotero/storage`. It skips linked files and group
+libraries. If you moved your [Zotero data folder](https://www.zotero.org/support/zotero_data),
+add `--zotero-storage "/path/to/Zotero/storage"` to setup. You do not need
+`--pdf-dir` for Zotero.
 
 ### Include local PDFs
 
@@ -126,6 +183,9 @@ Upload both files and click **Recompile**. This example uses the
 
 | Tool | What you can do |
 | --- | --- |
+| `list_zotero_collections` | See the collections in My Library. |
+| `search_zotero` | Find saved papers by title, author, year, collection or tag. |
+| `open_zotero_item` | Get a citation, read notes or open a stored PDF. |
 | `search_papers` | Search by topic or title. Set `with_bibtex` to `true` for ready-to-use entries. |
 | `open_paper` | Open one paper by ID. Add a question to get passages, page links and LaTeX. |
 | `get_paper` | Read the title, authors, year, abstract and links when available. |

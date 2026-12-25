@@ -209,6 +209,9 @@ class Libraries(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(
                 {tool.name for tool in tools},
                 {
+                    "list_zotero_collections",
+                    "search_zotero",
+                    "open_zotero_item",
                     "search_papers",
                     "get_paper",
                     "open_paper",

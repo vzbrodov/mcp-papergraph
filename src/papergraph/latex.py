@@ -53,7 +53,7 @@ def citation(paper: Paper, key: str | None = None) -> dict:
     }
     kind = "misc"
     if paper.source == "arxiv" or (
-        paper.source == "ads" and paper.kind == "eprint" and paper.arxiv
+        paper.arxiv and (paper.source, paper.kind) in {("ads", "eprint"), ("zotero", "preprint")}
     ):
         fields.update(
             eprint=tex(paper.arxiv), archivePrefix="arXiv", howpublished="arXiv:" + tex(paper.arxiv)
