@@ -216,9 +216,15 @@ class Libraries(unittest.IsolatedAsyncioTestCase):
                     "cite_paper",
                     "verify_references",
                     "check_bibliography",
+                    "list_pdfs",
+                    "read_pdf",
+                    "view_pdf_page",
+                    "find_evidence",
+                    "compare_papers",
                 },
             )
-            self.assertTrue(all(t.output_schema and t.annotations.read_only_hint for t in tools))
+            self.assertTrue(all(t.annotations.read_only_hint for t in tools))
+            self.assertTrue(all(t.output_schema for t in tools if t.name != "view_pdf_page"))
             reply = await client.call_tool(
                 "check_bibliography", {"latex": r"\cite{abc}", "bibtex": ""}
             )

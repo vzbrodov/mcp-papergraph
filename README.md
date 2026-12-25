@@ -4,7 +4,8 @@ Find a paper, see who cites it, and get a reference for LaTeX.
 
 PaperGraph is a small [MCP](https://modelcontextprotocol.io/) server. It runs on your
 computer. Search arXiv, OpenAlex and Crossref. For astronomy, you can also
-use NASA ADS. You can check a list of references before you submit a paper.
+use NASA ADS. You can also compare local PDFs and check a list of references
+before you submit a paper.
 
 ## Try it
 
@@ -50,7 +51,7 @@ Change the path to match your computer.
 On Windows, use the path to `.venv\Scripts\mcp-papergraph.exe`.
 Restart the app. Ask it to list the PaperGraph tools. The app starts the server for you.
 
-## Seven tools
+## Tools
 
 | Tool | What you can do |
 | --- | --- |
@@ -62,8 +63,75 @@ Restart the app. Ask it to list the PaperGraph tools. The app starts the server 
 | `verify_references` | Check up to ten IDs and compare titles and years with library records. |
 | `check_bibliography` | Paste LaTeX and BibTeX text. Find missing, unused and repeated keys. |
 
-Use a DOI, an arXiv ID, an OpenAlex work ID, an ADS bibcode or a link to that record.
+For online records, use a DOI, an arXiv ID, an OpenAlex work ID, an ADS bibcode or a link.
 For example, use `10.7717/peerj.4375`, `2205.01833v2` or `W2741809807`.
+
+### Read and compare local PDFs
+
+This part is optional. Install [Poppler](https://poppler.freedesktop.org/) with
+`pdftotext` and `pdftoppm`. Put the PDFs you want to share with your AI app in
+one folder. Add `PAPERGRAPH_PDF_DIR` to the server settings and restart the app.
+
+```json
+{
+  "mcpServers": {
+    "papergraph": {
+      "command": "/full/path/to/mcp-papergraph/.venv/bin/mcp-papergraph",
+      "env": {"PAPERGRAPH_PDF_DIR": "/full/path/to/papers"}
+    }
+  }
+}
+```
+
+| Tool | What you can do |
+| --- | --- |
+| `list_pdfs` | See the PDF file names in this folder. |
+| `read_pdf` | Read a page and see section names and possible equation numbers. |
+| `view_pdf_page` | See the page as an image. Check charts, tables and math. |
+| `find_evidence` | Find passages by keyword in up to five files. |
+| `compare_papers` | Make a Markdown table with passages from two to five files. |
+
+Try this with your own papers.
+
+> Compare the two papers on rotation period and sample size. For each number,
+> show me the PDF page. If you cannot find a value, leave it blank.
+
+Here are sample arguments for `compare_papers`. Replace the file names with
+names from `list_pdfs`. Use keywords in the language of your papers.
+
+```json
+{
+  "files": ["study-a.pdf", "study-b.pdf"],
+  "topics": {
+    "Period": "rotation period hours",
+    "Sample": "sample observations transits"
+  }
+}
+```
+
+You can give up to six topics. The default topics use English words for
+methods, data, results and limits. The table shows a short part of each match.
+Read the full passage in `papers`. A match by itself does not prove a claim.
+
+For a closer look, call `find_evidence` with `files` and a `query` such as
+`rotation period`. Check `matched_terms` to see which words it found.
+The search skips sections it sees as reference lists. Use
+`include_references: true` to search them too.
+
+Use the file name, `page` and `offset` with `read_pdf` to check the exact text.
+Page 1 is the first page in the file. A cover can change the page numbers.
+When a page ends with text like “Page 3 of 10”, `printed_page` gives that number.
+On long pages, use `next_offset` to keep reading. Page numbers in the table
+always refer to the PDF file.
+
+The text tools read files up to 32 MiB, 200 pages and 2 MB of text.
+A scan may need OCR first. Some headings, columns and equations may be hard
+to read. Use `view_pdf_page` to check the original page in an app that supports images.
+
+The PDF tools do not call any online library. They can only open files directly
+in the folder you set. They skip hidden names and symbolic links. Your AI app
+receives file names, text or page images when it calls these tools. Only put
+papers you want it to see in that folder.
 
 ### Search and cite
 
@@ -191,5 +259,6 @@ uv run --no-sync ruff check src tests
 ```
 
 The tests use sample API replies. They also start a local MCP client and server.
-If you have `pdflatex` and `bibtex`, one test builds a PDF.
+If you have `pdflatex` and `bibtex`, one test builds a PDF. With Poppler and
+`pdflatex`, another test creates two papers and compares them through MCP.
 After you change the source, run `uv pip install --reinstall-package mcp-papergraph .` again.

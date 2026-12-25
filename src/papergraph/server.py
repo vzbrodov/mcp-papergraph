@@ -8,12 +8,15 @@ from functools import wraps
 from typing import Annotated, Any, Literal
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver import Image
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
+from .evidence import DEFAULT_TOPICS, review, table
 from .latex import check, citation
 from .library import Library, LibraryError, safe
+from .pdf import list_files, page_png, read_page
 from .records import Paper, Source, identifier
 from .verify import PaperID, Reference, verify
 
@@ -25,6 +28,12 @@ read = ToolAnnotations(read_only_hint=True, open_world_hint=True)
 local = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 Limit = Annotated[int, Field(ge=1, le=20)]
 Text = Annotated[str, Field(max_length=300_000)]
+
+
+FileName = Annotated[str, Field(min_length=1, max_length=255)]
+Files = Annotated[list[FileName], Field(min_length=1, max_length=5)]
+Query = Annotated[str, Field(min_length=1, max_length=300)]
+Topic = Annotated[str, Field(min_length=1, max_length=60)]
 
 
 def online_tool(function):
@@ -102,6 +111,69 @@ async def verify_references(
 async def check_bibliography(latex: Text, bibtex: Text) -> dict[str, Any]:
     """Check simple LaTeX and BibTeX text for missing, unused and duplicate keys. No network calls."""
     return check(latex, bibtex)
+
+
+async def pdf_task(function, *args):
+    try:
+        return await asyncio.to_thread(function, *args)
+    except ValueError as exc:
+        raise ToolError(str(exc)) from None
+    except OSError:
+        raise ToolError("Could not open the local PDF folder or start Poppler.") from None
+
+
+@server.tool(annotations=local)
+async def list_pdfs(
+    offset: Annotated[int, Field(ge=0)] = 0,
+    limit: Annotated[int, Field(ge=1, le=100)] = 25,
+) -> dict[str, Any]:
+    """List local PDF names in PAPERGRAPH_PDF_DIR. Use these names with the other PDF tools."""
+    return await pdf_task(list_files, offset, limit)
+
+
+@server.tool(annotations=local)
+async def read_pdf(
+    filename: FileName,
+    page: Annotated[int, Field(ge=1)] = 1,
+    offset: Annotated[int, Field(ge=0)] = 0,
+) -> dict[str, Any]:
+    """Read a local PDF page. Pages start at 1. Use next_offset to read more on a long page.
+    Equation labels and headings are estimates. Check math in the original PDF.
+    """
+    return await pdf_task(read_page, filename, page, offset)
+
+
+@server.tool(annotations=local)
+async def view_pdf_page(filename: FileName, page: Annotated[int, Field(ge=1, le=200)]) -> Image:
+    """Show one PDF page as an image. Use it to check math, charts and tables. Pages start at 1."""
+    return Image(data=await pdf_task(page_png, filename, page), format="png")
+
+
+@server.tool(annotations=local)
+async def find_evidence(
+    files: Files,
+    query: Query,
+    limit: Annotated[int, Field(ge=1, le=5)] = 3,
+    include_references: bool = False,
+) -> dict[str, Any]:
+    """Find passages by keywords in up to five local PDFs. Limit applies to each file.
+    Use read_pdf with page and offset to check a passage. A match does not prove a claim.
+    """
+    return await pdf_task(review, files, {"query": query}, limit, include_references)
+
+
+@server.tool(annotations=local)
+async def compare_papers(
+    files: Annotated[list[FileName], Field(min_length=2, max_length=5)],
+    topics: Annotated[dict[Topic, Query], Field(min_length=1, max_length=6)] | None = None,
+) -> dict[str, Any]:
+    """Get one passage per topic and paper for a review table. Use two to five local PDFs.
+    Set topics to a map of names to keywords. Default topics are methods, data, results and limits.
+    """
+    if len(set(files)) < 2:
+        raise ToolError("Choose at least two different PDF files.")
+    result = await pdf_task(review, files, topics or DEFAULT_TOPICS, 1)
+    return {**result, "markdown": table(result)}
 
 
 async def check_sources() -> int:
