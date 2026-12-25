@@ -15,13 +15,14 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from . import semantic
+from . import authors, semantic
 from .audit import audit
 from .bibliography import build
 from .evidence import DEFAULT_TOPICS, SearchMode, review, table
 from .gaps import find_gaps, suggest
 from .latex import check, citation
 from .library import Library, LibraryError, safe
+from .map import citation_map
 from .open_paper import open_copy
 from .pdf import list_files, page_png, read_page
 from .records import Paper, Source, identifier
@@ -44,6 +45,8 @@ Text = Annotated[str, Field(max_length=300_000)]
 FileName = Annotated[str, Field(min_length=1, max_length=255)]
 Files = Annotated[list[FileName], Field(min_length=1, max_length=5)]
 Query = Annotated[str, Field(min_length=1, max_length=300)]
+PageNumber = Annotated[int, Field(ge=1, le=10_000)]
+Year = Annotated[int, Field(ge=1000, le=9999)]
 Topic = Annotated[str, Field(min_length=1, max_length=60)]
 
 
@@ -100,6 +103,51 @@ async def open_zotero_item(
     Pass file to read_pdf or find_evidence. For offline audit_citations, use pdfs and fetch_open=false.
     """
     return await safe(zotero.item(item_key, include_notes, with_pdf, attachment_key, offset))
+
+
+@online_tool
+async def search_authors(query: Query, limit: Limit = 5, page: PageNumber = 1) -> dict[str, Any]:
+    """Find OpenAlex profiles by name, ORCID or author ID. Check institutions and topics.
+    Do not assume the first person is the right one. Pass author_id to author_papers.
+    Keep limit unchanged when using next_page.
+    """
+    return await safe(authors.search(library, query, limit, page))
+
+
+@online_tool
+async def author_papers(
+    author_id: Query,
+    query: Query | None = None,
+    from_year: Year | None = None,
+    to_year: Year | None = None,
+    sort: Literal["newest", "oldest", "most_cited"] = "newest",
+    limit: Limit = 5,
+    page: PageNumber = 1,
+    with_bibtex: bool = False,
+) -> dict[str, Any]:
+    """List papers by OpenAlex author ID or a unique primary ORCID. Use search_authors for names.
+    Filter by search words and years (both included). Keep limit unchanged for next_page.
+    Use openalex IDs with map_papers or build_bibliography.
+    """
+    return await safe(
+        authors.publications(
+            library, author_id, query, from_year, to_year, sort, limit, page, with_bibtex
+        )
+    )
+
+
+@online_tool
+async def map_papers(
+    paper_ids: Annotated[list[PaperID], Field(min_length=1, max_length=5)],
+    limit: Annotated[int, Field(ge=1, le=10)] = 5,
+) -> dict[str, Any]:
+    """Map citations for one to five papers in OpenAlex. Each arrow points to the cited paper.
+    Limit applies separately to references and recent papers citing the inputs.
+    Shared references come first. Return nodes, edges, Mermaid and Graphviz DOT.
+    """
+    for paper_id in paper_ids:
+        identifier(paper_id)
+    return await safe(citation_map(library, paper_ids, limit))
 
 
 @online_tool

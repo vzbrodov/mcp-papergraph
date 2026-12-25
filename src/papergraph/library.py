@@ -24,9 +24,10 @@ from .records import (
     openalex,
 )
 
-USER_AGENT = "mcp-papergraph/0.10 (https://github.com/vzbrodov/mcp-papergraph)"
+USER_AGENT = "mcp-papergraph/0.11 (https://github.com/vzbrodov/mcp-papergraph)"
 ARXIV = "https://export.arxiv.org/api/query"
 OPENALEX = "https://api.openalex.org/works"
+AUTHORS = "https://api.openalex.org/authors"
 CROSSREF = "https://api.crossref.org/works"
 DATACITE = "https://api.datacite.org/dois"
 ADS = "https://api.adsabs.harvard.edu/v1/search/query"
@@ -64,7 +65,7 @@ class Library:
             if not token:
                 raise LibraryError("Set ADS_API_TOKEN in the server environment to use NASA ADS.")
             headers["Authorization"] = f"Bearer {token}"
-        if url.startswith(OPENALEX) and (key := os.getenv("OPENALEX_API_KEY")):
+        if url.startswith("https://api.openalex.org/") and (key := os.getenv("OPENALEX_API_KEY")):
             headers["Authorization"] = f"Bearer {key}"
         if url.startswith(CROSSREF) and (email := os.getenv("CROSSREF_MAILTO")):
             params["mailto"] = email

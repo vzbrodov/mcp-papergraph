@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mcp-papergraph"
-version = "0.10.0"
+version = "0.11.0"
 description = "Find papers, check references and get BibTeX for LaTeX with MCP"
 requires-python = ">=3.12"
 readme = "README.md"

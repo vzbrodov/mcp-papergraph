@@ -3,8 +3,9 @@
 Find a paper, open its PDF and cite the exact page in LaTeX.
 
 PaperGraph is a small [MCP](https://modelcontextprotocol.io/) server. It runs on your
-computer. Search arXiv, OpenAlex and Crossref. For astronomy, you can also
-use NASA ADS. You can also [search your Zotero library](#use-your-zotero-library).
+computer. Search arXiv, OpenAlex, Crossref and NASA ADS.
+[Find an author](#find-an-author), [map citations](#map-citations) or
+[search your Zotero library](#use-your-zotero-library).
 [Build a bibliography](#cite-several-papers-at-once), compare local PDFs and
 check a list of references before you submit a paper. You can also
 [find missing citations](#find-missing-citations) and
@@ -189,6 +190,9 @@ Upload both files and click **Recompile**. This example uses the
 | `search_zotero` | Find saved papers by title, author, year, collection or tag. |
 | `open_zotero_item` | Get a citation, read notes or open a stored PDF. |
 | `search_papers` | Search by topic or title. Set `with_bibtex` to `true` for ready-to-use entries. |
+| `search_authors` | Find people by name, ORCID or OpenAlex author ID. |
+| `author_papers` | Filter one author's papers by year or topic. Get BibTeX if needed. |
+| `map_papers` | See which papers cite each other. Get a diagram for GitHub or Graphviz. |
 | `open_paper` | Open one paper by ID. Add a question to get passages, page links and LaTeX. |
 | `get_paper` | Read the title, authors, year, abstract and links when available. |
 | `follow_citations` | Use `references` for papers the authors cite. Use `citations` for papers that cite them. |
@@ -203,6 +207,71 @@ Upload both files and click **Recompile**. This example uses the
 
 For online records, use a DOI, an arXiv ID, an OpenAlex work ID, an ADS bibcode or a link.
 For example, use `10.7717/peerj.4375`, `2205.01833v2` or `W2741809807`.
+
+### Find an author
+
+> Find Jason Priem in OpenAlex. Show me the profiles with their institutions
+> and topics. Let me choose the person before you list their papers.
+
+> For the profile I chose, find the five most cited papers about open data
+> from 2020 to 2025. Give me BibTeX and links to the records.
+
+1. Call `search_authors` with `query` set to a name, an OpenAlex author ID
+   or an [ORCID iD](https://support.orcid.org/hc/en-us/articles/360006897674-Structure-of-the-ORCID-Identifier).
+   You can paste an ORCID link. PaperGraph checks the last digit or X before
+   it sends the ID to OpenAlex.
+2. Check the name, topics and last known institutions. Two people can have
+   the same name. [OpenAlex profiles](https://help.openalex.org/data/authors/)
+   can mix papers by different people.
+3. Give `author_papers` the `author_id` from the chosen profile. You can
+   pass an ORCID directly if OpenAlex finds one profile with that primary
+   ORCID. If there are several matches, use the OpenAlex author ID.
+
+Here is an example with a sample ID. Replace `A123` with your result.
+
+```json
+{
+  "author_id": "A123",
+  "query": "open data",
+  "from_year": 2020,
+  "to_year": 2025,
+  "sort": "most_cited",
+  "limit": 5,
+  "with_bibtex": true
+}
+```
+
+Both years are included. You can leave out either year or the search words.
+Sort by `newest` (default), `oldest` or `most_cited`. For more results from
+either tool, use `next_page` as `page` and keep the same `limit`. If you
+reach the first 10,000 results, narrow your search.
+
+### Map citations
+
+> Map the first two papers from my list. Which sources do both papers cite?
+> Show me recent papers that cite them. Make a diagram and give me the
+> titles and links for the shared sources.
+
+This example uses made-up papers. The two dark blue papers both cite the
+green paper on star rotation. Each arrow points to the paper being cited.
+
+![Two papers share a source on star rotation. Two newer papers cite them.](examples/citation-map.svg)
+
+Pass one to five IDs in `paper_ids` to `map_papers`. You can use the
+`openalex` field from `author_papers` or `search_papers`. The default
+`limit` adds up to five references and up to five recent papers that cite
+your papers. Set it to a number from 1 to 10. Shared references come first.
+
+- `nodes` gives each paper's ID, title and link. `seed` marks your input
+  papers. `edges` lists the links from each paper to the papers it cites.
+- `shared_references` lists the IDs of sources on the map that at least
+  two input papers cite. Use them with [`build_bibliography`](#cite-several-papers-at-once).
+- Put `mermaid` in a Mermaid code block on GitHub. For an SVG, save `dot`
+  as `map.dot` and run `dot -Tsvg map.dot -o map.svg` with [Graphviz](https://graphviz.org/).
+- Check `warnings` for missing data. The map shows a sample of
+  [OpenAlex links](https://help.openalex.org/data/works/citations/).
+  OpenAlex can group an arXiv preprint and a journal article in one record.
+  Read the text before you say that one paper supports another.
 
 ### Open a paper and cite a page
 
@@ -628,8 +697,9 @@ It only sees the text you send. It cannot read other files or run custom command
   PaperGraph only sends this token to ADS.
 
 Set these optional values in the server environment. Keep keys out of Git.
-Online search sends your query to the libraries you select. Other lookups
-send paper IDs. Opening papers, checking claims, suggesting citations and
+Online search sends your query to the libraries you select. Author search
+sends names, ORCID iDs or author IDs to OpenAlex. Paper lookups send paper IDs.
+Opening papers, checking claims, suggesting citations and
 running `--check-pdf` can download PDFs. The server does not save a search
 history. The key check runs locally.
 Your AI app may keep a copy of the chat.
@@ -648,4 +718,5 @@ If Codex CLI is on your computer, one test uses a temporary Codex profile.
 The tests use sample API replies. They also start a local MCP client and server.
 If you have `pdflatex` and `bibtex`, one test builds a PDF. With Poppler and
 `pdflatex`, another test creates two papers and compares them through MCP.
+If you have Graphviz, one test also builds a citation map and checks its arrows.
 After you change the source, run `uv pip install --reinstall-package mcp-papergraph .` again.
