@@ -1,4 +1,6 @@
 .venv/
+.venv-semantic/
+*.onnx
 __pycache__/
 *.py[cod]
 *.egg-info/

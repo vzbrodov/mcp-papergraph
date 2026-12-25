@@ -14,14 +14,15 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VENV = ROOT / ".venv"
-BIN = VENV / ("Scripts" if os.name == "nt" else "bin")
-PYTHON = BIN / ("python.exe" if os.name == "nt" else "python")
-SERVER = BIN / ("mcp-papergraph.exe" if os.name == "nt" else "mcp-papergraph")
+BIN = "Scripts" if os.name == "nt" else "bin"
+PYTHON = "python.exe" if os.name == "nt" else "python"
+COMMAND = "mcp-papergraph.exe" if os.name == "nt" else "mcp-papergraph"
+SERVER = ROOT / ".venv" / BIN / COMMAND
+SEMANTIC_SERVER = ROOT / ".venv-semantic" / BIN / COMMAND
 
 
-def settings(pdf_dir: Path | None) -> dict:
-    entry = {"command": str(SERVER)}
+def settings(pdf_dir: Path | None, semantic: bool = False) -> dict:
+    entry = {"command": str(SEMANTIC_SERVER if semantic else SERVER)}
     if pdf_dir is not None:
         folder = pdf_dir.expanduser().resolve()
         if not folder.is_dir():
@@ -126,26 +127,36 @@ def register_cli(client: str, entry: dict) -> None:
     subprocess.run(add_command(client, entry), check=True, timeout=30)
 
 
-def install(entry: dict) -> None:
-    if not PYTHON.is_file():
-        subprocess.run(["uv", "venv", "--python", sys.executable, str(VENV)], check=True)
+def install(entry: dict, model_dir: Path | None = None) -> None:
+    server = Path(entry["command"])
+    semantic = server == SEMANTIC_SERVER
+    python = server.with_name(PYTHON)
+    if not python.is_file():
+        version = "3.13" if semantic else sys.executable
+        subprocess.run(["uv", "venv", "--python", version, str(server.parent.parent)], check=True)
+    package = str(ROOT) + ("[semantic]" if semantic else "")
     subprocess.run(
         [
             "uv",
             "pip",
             "install",
             "--python",
-            str(PYTHON),
+            str(python),
             "--reinstall-package",
             "mcp-papergraph",
-            str(ROOT),
+            package,
         ],
         check=True,
     )
+    if semantic:
+        prepare = [str(python), "-m", "papergraph.semantic"]
+        if model_dir:
+            prepare.extend(["--model-dir", str(model_dir.expanduser().resolve())])
+        subprocess.run(prepare, check=True)
     env = os.environ.copy()
     env.pop("PAPERGRAPH_PDF_DIR", None)
     env.update(entry.get("env", {}))
-    subprocess.run([str(SERVER), "--self-test"], env=env, check=True, timeout=40)
+    subprocess.run([str(server), "--self-test"], env=env, check=True, timeout=40)
 
 
 def main() -> None:
@@ -155,9 +166,17 @@ def main() -> None:
     parser.add_argument(
         "--print-config", action="store_true", help="Print settings only. No changes."
     )
+    parser.add_argument(
+        "--semantic", action="store_true", help="Install local English search with MiniLM."
+    )
+    parser.add_argument(
+        "--model-dir",
+        type=Path,
+        help="Use local MiniLM files instead of downloading them. Enables --semantic.",
+    )
     args = parser.parse_args()
     try:
-        entry = settings(args.pdf_dir)
+        entry = settings(args.pdf_dir, args.semantic or args.model_dir is not None)
         if args.print_config:
             print(config_text(args.client, entry))
             return
@@ -165,7 +184,7 @@ def main() -> None:
             raise ValueError("Install uv first. See the README for the setup link.")
         if args.client != "desktop" and not shutil.which(args.client):
             raise ValueError(f"Install the {args.client} CLI first, or use --print-config.")
-        install(entry)
+        install(entry, args.model_dir)
         if args.client == "desktop":
             update_desktop(desktop_path(), entry)
         else:

@@ -4,7 +4,7 @@ Find a paper, see who cites it, and get a reference for LaTeX.
 
 PaperGraph is a small [MCP](https://modelcontextprotocol.io/) server. It runs on your
 computer. Search arXiv, OpenAlex and Crossref. For astronomy, you can also
-use NASA ADS. You can also compare local PDFs and check a list of references
+use NASA ADS. Compare local PDFs and check a list of references
 before you submit a paper.
 
 ## Quick start
@@ -41,9 +41,36 @@ uv run setup_mcp.py codex --pdf-dir "$HOME/Papers"
 Only pick a folder you want to share with your app. See [PDF tools](#read-and-compare-local-pdfs)
 for Poppler and examples. You can leave out this option for online search and BibTeX.
 
+### Search local papers by meaning
+
+This option is for English papers. It can find a passage about “rotation period”
+when you ask “How fast does the asteroid spin?” Use the same setup command
+with `--semantic`. Pick one app.
+
+```sh
+uv run setup_mcp.py codex --semantic --pdf-dir "$HOME/Papers"
+uv run setup_mcp.py claude --semantic --pdf-dir "$HOME/Papers"
+uv run setup_mcp.py desktop --semantic --pdf-dir "$HOME/Papers"
+```
+
+If you already use the basic setup, [remove the old entry](#check-or-change-your-setup)
+before you switch. Setup keeps the two versions in separate folders.
+The search version uses Python 3.13 in `.venv-semantic`. It downloads the
+[MiniLM model](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
+(about 91 MB) and checks both files. The basic setup does not install the model.
+
+If you already have the [model files](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41),
+put `tokenizer.json` and `onnx/model.onnx` in one folder as `tokenizer.json` and
+`model.onnx`. Use `--model-dir /path/to/folder` instead of `--semantic`.
+The app still needs the Python packages for the first setup.
+
+The model runs on your CPU. PaperGraph keeps recent search vectors in memory
+until you stop the server. No PDF text goes to a model service. Your AI app
+receives the passages it asks for.
+
 ### Connect from GitHub without a local project folder
 
-If you have Git and uv, you can use the version on GitHub directly.
+If you have Git and uv, you can use the basic version on GitHub directly.
 Pick **one** command. The first start needs internet access.
 
 **Codex**
@@ -62,7 +89,7 @@ claude mcp add --transport stdio --scope user papergraph -- uvx --from git+https
 
 - Codex and Claude Code use your user settings. The server is available across projects.
   Use `codex mcp get papergraph` or `claude mcp get papergraph` to see the entry.
-- To change the folder, remove the old entry first. Run `codex mcp remove papergraph`
+- To switch versions or change the folder, remove the old entry first. Run `codex mcp remove papergraph`
   or `claude mcp remove --scope user papergraph`, then run setup again.
 - Claude Desktop keeps the other entries in `claude_desktop_config.json`.
   In **Settings → Developer → Edit Config**, you can change or remove the
@@ -73,6 +100,8 @@ claude mcp add --transport stdio --scope user papergraph -- uvx --from git+https
 - In the project folder, run `uv run --no-sync mcp-papergraph --self-test` for
   a local MCP test. Run `uv run --no-sync mcp-papergraph --check` to test the
   online libraries. The second test skips NASA ADS if you have no token.
+  For the search version, run `.venv-semantic/bin/mcp-papergraph --self-test`
+  or `.venv-semantic\Scripts\mcp-papergraph.exe --self-test` on Windows.
 
 ## Try it
 
@@ -125,7 +154,7 @@ one folder. Add `PAPERGRAPH_PDF_DIR` to the server settings and restart the app.
 | `list_pdfs` | See the PDF file names in this folder. |
 | `read_pdf` | Read a page and see section names and possible equation numbers. |
 | `view_pdf_page` | See the page as an image. Check charts, tables and math. |
-| `find_evidence` | Find passages by keyword in up to five files. |
+| `find_evidence` | Find passages by words or meaning in up to five files. |
 | `compare_papers` | Make a Markdown table with passages from two to five files. |
 
 Try this with your own papers.
@@ -154,6 +183,21 @@ For a closer look, call `find_evidence` with `files` and a `query` such as
 `rotation period`. Check `matched_terms` to see which words it found.
 The search skips sections it sees as reference lists. Use
 `include_references: true` to search them too.
+
+Both `find_evidence` and `compare_papers` accept a `mode`.
+
+| Mode | When to use it |
+| --- | --- |
+| `auto` | Default. Uses hybrid search when the model is ready. Otherwise it uses keywords. |
+| `keyword` | Find words, names or numbers. |
+| `semantic` | Find similar ideas in English, even when the words differ. |
+| `hybrid` | Combine both methods. Matches for numbers come first. |
+
+Each file shows the mode it used. The model reads up to 256 tokens per passage.
+For more than 512 passages in one file, `auto` uses keywords and gives a warning.
+If you ask for the model directly, the server reports an error instead.
+A higher `similarity` means that the text is closer to your question.
+It does not tell you whether the paper agrees with it.
 
 Use the file name, `page` and `offset` with `read_pdf` to check the exact text.
 Page 1 is the first page in the file. A cover can change the page numbers.

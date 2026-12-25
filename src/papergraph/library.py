@@ -49,7 +49,7 @@ class Library:
         self.next_arxiv = 0.0
 
     async def fetch(self, url: str, **params):
-        headers = {"User-Agent": "mcp-papergraph/0.4 (https://github.com/vzbrodov/mcp-papergraph)"}
+        headers = {"User-Agent": "mcp-papergraph/0.5 (https://github.com/vzbrodov/mcp-papergraph)"}
         if url == ADS:
             token = os.getenv("ADS_API_TOKEN", "").strip()
             if not token:

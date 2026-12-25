@@ -15,7 +15,8 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from .evidence import DEFAULT_TOPICS, review, table
+from . import semantic
+from .evidence import DEFAULT_TOPICS, SearchMode, review, table
 from .latex import check, citation
 from .library import Library, LibraryError, safe
 from .pdf import list_files, page_png, read_page
@@ -157,24 +158,29 @@ async def find_evidence(
     query: Query,
     limit: Annotated[int, Field(ge=1, le=5)] = 3,
     include_references: bool = False,
+    mode: SearchMode = "auto",
 ) -> dict[str, Any]:
-    """Find passages by keywords in up to five local PDFs. Limit applies to each file.
+    """Find passages in up to five local PDFs. Limit applies to each file.
+    Auto uses hybrid search if installed. Use English queries for English papers.
+    Use keyword mode for exact terms. Similarity does not show agreement.
     Use read_pdf with page and offset to check a passage. A match does not prove a claim.
     """
-    return await pdf_task(review, files, {"query": query}, limit, include_references)
+    return await pdf_task(review, files, {"query": query}, limit, include_references, mode)
 
 
 @server.tool(annotations=local)
 async def compare_papers(
     files: Annotated[list[FileName], Field(min_length=2, max_length=5)],
     topics: Annotated[dict[Topic, Query], Field(min_length=1, max_length=6)] | None = None,
+    mode: SearchMode = "auto",
 ) -> dict[str, Any]:
     """Get one passage per topic and paper for a review table. Use two to five local PDFs.
-    Set topics to a map of names to keywords. Default topics are methods, data, results and limits.
+    Set topics to names and search terms. Use English for semantic search.
+    Default topics are methods, data, results and limits.
     """
     if len(set(files)) < 2:
         raise ToolError("Choose at least two different PDF files.")
-    result = await pdf_task(review, files, topics or DEFAULT_TOPICS, 1)
+    result = await pdf_task(review, files, topics or DEFAULT_TOPICS, 1, False, mode)
     return {**result, "markdown": table(result)}
 
 
@@ -232,6 +238,18 @@ async def self_test() -> int:
                 print("The bibliography test failed.")
                 return 1
             print(f"MCP: OK ({len(tools)} tools). Bibliography check: OK.")
+            if semantic.installed():
+                scores = await asyncio.to_thread(
+                    semantic.similarities,
+                    ["How heavy is the object?"],
+                    ["It has a mass of two kilograms.", "The sky is blue."],
+                )
+                if scores[0][0] <= scores[0][1]:
+                    print("Local search model test failed.")
+                    return 1
+                print("Local semantic search: OK.")
+            else:
+                print("Local search: keywords.")
             if env.get("PAPERGRAPH_PDF_DIR"):
                 files = await client.call_tool("list_pdfs", {"limit": 1})
                 if files.is_error:
@@ -240,7 +258,7 @@ async def self_test() -> int:
                 print(f"PDF folder: OK. Files: {files.structured_content['total']}.")
                 if not all(shutil.which(name) for name in ("pdftotext", "pdftoppm")):
                     print("Install Poppler to read text and see page images.")
-    except (ExceptionGroup, MCPError, OSError, TimeoutError) as exc:
+    except (ExceptionGroup, MCPError, OSError, TimeoutError, ValueError) as exc:
         print(f"MCP test failed ({type(exc).__name__}). Check the Python environment.")
         return 1
     return 0

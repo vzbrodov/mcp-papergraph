@@ -5,8 +5,13 @@ import re
 import unicodedata
 from collections import Counter
 from itertools import pairwise
+from typing import Literal
 
+from . import semantic
 from .pdf import Page, load_pdf
+
+SearchMode = Literal["auto", "keyword", "semantic", "hybrid"]
+MIN_SIMILARITY = 0.30
 
 DEFAULT_TOPICS = {
     "methods": "methods methodology modelling model fitting procedure experimental",
@@ -85,14 +90,20 @@ def passages(pages: list[Page]):
 
 
 def rank(
-    chunks: list[dict], query: str, limit: int, include_references: bool = False
+    chunks: list[dict],
+    query: str,
+    limit: int,
+    include_references: bool = False,
+    *,
+    mode: SearchMode = "keyword",
+    scores: list[float] | None = None,
 ) -> list[dict]:
     tokens = [word for word in words(query) if word not in STOP]
     if not tokens:
         raise ValueError("Use at least one search term, such as a name or a number.")
     terms = set(tokens)
     candidates = []
-    for chunk in chunks:
+    for index, chunk in enumerate(chunks):
         section = chunk["section"] or ""
         if not include_references and re.search(
             r"\b(references|bibliography)$", section, re.IGNORECASE
@@ -100,16 +111,28 @@ def rank(
             continue
         body = words(chunk["excerpt"])
         matched = terms.intersection(body)
-        if not matched:
+        similarity = scores[index] if scores is not None else None
+        related = similarity is not None and similarity >= MIN_SIMILARITY
+        if not related and (mode == "semantic" or not matched):
             continue
         phrase = len(tokens) > 1 and f" {' '.join(tokens)} " in f" {' '.join(body)} "
+        hit = chunk | {"matched_terms": sorted(matched)}
         score = (
             len(matched),
             phrase,
             len(matched.intersection(words(section))),
             min(len(body), 40),
         )
-        candidates.append((score, chunk | {"matched_terms": sorted(matched)}))
+        if similarity is not None:
+            hit["similarity"] = round(similarity, 4)
+            if mode == "semantic":
+                score = (similarity,)
+            else:
+                # Give exact values priority over passages with similar wording.
+                numbers = sum(term[0].isdigit() for term in matched)
+                coverage = len(matched) / len(terms)
+                score = (numbers, similarity + 0.45 * coverage + 0.1 * phrase, *score)
+        candidates.append((score, hit))
     hits = []
     for _, item in sorted(candidates, key=lambda pair: pair[0], reverse=True):
         if any(
@@ -126,13 +149,22 @@ def rank(
 
 
 def review(
-    files: list[str], topics: dict[str, str], limit: int, include_references: bool = False
+    files: list[str],
+    topics: dict[str, str],
+    limit: int,
+    include_references: bool = False,
+    mode: SearchMode = "auto",
 ) -> dict:
     if not topics or any(
         not name.strip() or not set(words(q)) - STOP for name, q in topics.items()
     ):
         raise ValueError("Give each topic a name and at least one search term.")
     rows = []
+    selected = mode
+    if mode == "auto":
+        selected = "hybrid" if semantic.installed() else "keyword"
+    elif mode != "keyword" and not semantic.installed():
+        raise ValueError("Run setup with --semantic, or use keyword mode.")
     for filename in dict.fromkeys(files):
         try:
             pages = load_pdf(filename)
@@ -141,20 +173,36 @@ def review(
             rows.append({"file": filename, "error": message})
             continue
         chunks = list(passages(pages))
-        rows.append(
-            {
-                "file": filename,
-                "pages": len(pages),
-                "matches": {
-                    name: rank(chunks, query, limit, include_references)
-                    for name, query in topics.items()
-                },
-            }
-        )
+        row = {"file": filename, "pages": len(pages), "mode": selected}
+        similarity = {}
+        if selected != "keyword":
+            try:
+                values = semantic.similarities(
+                    list(topics.values()), [c["excerpt"] for c in chunks]
+                )
+                similarity = dict(zip(topics, values, strict=True))
+            except (OSError, ValueError) as exc:
+                message = str(exc) if isinstance(exc, ValueError) else "Could not read the model."
+                if mode != "auto":
+                    rows.append({"file": filename, "error": message})
+                    continue
+                row.update(mode="keyword", warning=message)
+        row["matches"] = {
+            name: rank(
+                chunks,
+                query,
+                limit,
+                include_references,
+                mode=row["mode"],
+                scores=similarity.get(name),
+            )
+            for name, query in topics.items()
+        }
+        rows.append(row)
     return {
         "topics": topics,
         "papers": rows,
-        "note": "These are keyword matches. Read the context before you decide what the paper says.",
+        "note": "Read each passage in context. A similarity score does not show agreement.",
     }
 
 
