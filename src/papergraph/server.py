@@ -15,7 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from . import authors, project, semantic, submission, versions, watches
+from . import authors, novelty, project, semantic, submission, versions, watches
 from .audit import audit
 from .bibliography import build
 from .evidence import DEFAULT_TOPICS, SearchMode, review, table
@@ -250,6 +250,32 @@ async def map_papers(
     for paper_id in paper_ids:
         identifier(paper_id)
     return await safe(citation_map(library, paper_ids, limit))
+
+
+@online_tool
+async def check_novelty(
+    hypothesis: Annotated[str, Field(min_length=1, max_length=600)],
+    results: Annotated[
+        dict[Topic, Annotated[str, Field(min_length=1, max_length=600)]],
+        Field(min_length=1, max_length=4),
+    ]
+    | None = None,
+    query: Query | None = None,
+    paper_ids: Annotated[list[PaperID], Field(min_length=1, max_length=5)] | None = None,
+    pdfs: Annotated[dict[FileName, FileName], Field(min_length=1, max_length=5)] | None = None,
+    sources: Annotated[list[Source], Field(min_length=1, max_length=4)] | None = None,
+    limit: Annotated[int, Field(ge=1, le=5)] = 3,
+    mode: SearchMode = "auto",
+) -> dict[str, Any]:
+    """Compare a hypothesis and up to four named results with earlier papers.
+    Choose one input. Give a separate public query, selected paper_ids (including zotero:),
+    or local pdfs mapping BibTeX keys to files. Keep private terms out of query.
+    Check read_first and open_questions. A missing match cannot establish novelty.
+    Read the pages before citing them. Mark abstract-only matches clearly.
+    """
+    return await novelty.check_novelty(
+        library, zotero, hypothesis, results, query, paper_ids, pdfs, sources, limit, mode
+    )
 
 
 @online_tool

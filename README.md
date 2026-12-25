@@ -8,7 +8,8 @@ computer. Search arXiv, OpenAlex, Crossref and NASA ADS.
 [find an author](#find-an-author),
 [map citations](#map-citations) or
 [search your Zotero library](#use-your-zotero-library).
-[Prepare a literature review](#prepare-a-literature-review) and
+[Compare your idea with earlier work](#compare-an-idea-with-earlier-work),
+[prepare a literature review](#prepare-a-literature-review) and
 [build a bibliography](#cite-several-papers-at-once) as you write.
 [Check a LaTeX project](#check-a-latex-project),
 [review a draft before submission](#check-a-draft-before-submission),
@@ -201,6 +202,7 @@ Upload both files and click **Recompile**. This example uses the
 | `remove_watch` | Delete one saved search and its local history. |
 | `search_authors` | Find people by name, ORCID or OpenAlex author ID. |
 | `author_papers` | Filter one author's papers by year or topic. Get BibTeX if needed. |
+| `check_novelty` | Compare a hypothesis and results with papers. Find questions to follow up. |
 | `literature_review` | Compare up to five papers by topic. Get passages, page numbers and LaTeX notes. |
 | `map_papers` | See which papers cite each other. Get a diagram for GitHub or Graphviz. |
 | `open_paper` | Open one paper by ID. Add a question to get passages, page links and LaTeX. |
@@ -219,6 +221,87 @@ Upload both files and click **Recompile**. This example uses the
 
 For online records, use a DOI, an arXiv ID, an OpenAlex work ID, an ADS bibcode or a link.
 For example, use `10.7717/peerj.4375`, `2205.01833v2` or `W2741809807`.
+
+### Compare an idea with earlier work
+
+Try this in Codex or Claude.
+
+> Use check_novelty to compare my hypothesis and results with the two
+> papers I selected. Show me which paper to read first. Quote the relevant
+> sentences with page numbers. List the questions the authors left open.
+> Tell me what you could not check.
+
+Give `hypothesis` as one sentence. You can add up to four named statements
+in `results`. Use at least two different topic words in each statement.
+Use up to 600 characters per statement. Choose **one** way to find papers.
+
+- `query` sends public search terms to arXiv, OpenAlex and Crossref by
+  default. Use `sources` to choose libraries. The default `limit` is three
+  papers and the maximum is five.
+- `paper_ids` checks up to five selected records. You can include
+  [Zotero](#use-your-zotero-library) IDs such as `zotero:ABCD1234`.
+- `pdfs` checks up to five PDFs offline. Use your BibTeX keys as names.
+
+```json
+{
+  "hypothesis": "Cloud cover did reduce the nightly cooling rate.",
+  "results": {"Sample": "The team recorded 17 clear nights."},
+  "query": "cloud cover cooling rate",
+  "sources": ["arxiv", "openalex"]
+}
+```
+
+**Keep private work out of the search.** Your app sees the input.
+PaperGraph compares the statements locally. Online libraries receive the
+public query and paper IDs. Only use words you want to share in `query`.
+The suggested `search_terms` may contain private words from your draft.
+Review them before you try another search.
+
+**Read the results.** Start with `read_first`. It puts sources with more
+close matches first. Check `papers` for missing PDFs, duplicate files and
+records marked as retracted. Check `errors` for library failures.
+Each item in `checks` compares one statement with the selected sources.
+
+| Status | What it means |
+| --- | --- |
+| `close_wording` | At least one passage uses the same words or differs only in numbers or negation. |
+| `related_only` | Some terms or meanings are similar. Read the passage to check the link. |
+| `no_close_match` | PaperGraph read at least one source and found no close passage for this statement. |
+| `unassessed` | No source text was available to check this statement. |
+
+The tool checks up to four leading passages per statement and source.
+It shows one match per source. For a word match, a sentence must share
+at least two topic words and at least half the topic words in the statement.
+[Search by meaning](#search-pdfs-by-meaning) can also find a related passage.
+Matching words alone cannot tell you if the authors agree.
+
+Use `file` from the paper and `page` and `offset` from the match with `read_pdf`.
+When a PDF is missing or unreadable, PaperGraph can use the first 12,000
+characters of a record's abstract. An `abstract` match has no page number.
+The `latex` notes use page citations for PDFs and regular citations for
+abstracts. For local PDFs, keep your own `.bib` file. For library records,
+check the returned `bibtex` entries before use.
+
+`open_questions` lists up to two sentences per source with English phrases
+such as “future work” or “remains unknown”. The tool shows other papers
+on that topic in `compare_with`. Check later work to see if someone
+answered the question. **A missing match does not prove novelty.**
+
+**Try the offline example.** Two fictional studies report 17 and 23 clear
+nights. They used different sites. See the [report](examples/novelty/report.md)
+and [LaTeX notes](examples/novelty/notes.tex). With pdfLaTeX and Poppler,
+make the two PDFs in your [PDF folder](#include-local-pdfs). If you use
+`dist` as the folder, run these commands in the PaperGraph folder.
+
+```sh
+mkdir -p dist
+pdflatex -no-shell-escape -output-directory=dist examples/novelty/coast.tex
+pdflatex -no-shell-escape -output-directory=dist examples/novelty/hill.tex
+```
+
+Pass the [sample input](examples/novelty/request.json) to `check_novelty`.
+To build the notes in Overleaf, upload `main.tex`, `notes.tex` and
+`references.bib` from the [example folder](examples/novelty).
 
 ### Prepare a literature review
 
@@ -1062,7 +1145,7 @@ It only sees the text you send. It cannot read other files or run custom command
 Set these optional values in the server environment. Keep keys out of Git.
 Online search sends your query to the libraries you select. Author search
 sends names, ORCID iDs or author IDs to OpenAlex. Paper lookups send paper IDs.
-Opening papers, comparing arXiv versions, checking claims, suggesting citations and
+Opening papers, comparing arXiv versions, checking earlier work, checking claims, suggesting citations and
 running `--check-pdf` can download PDFs. Only [saved watches](#watch-for-new-papers)
 keep a local search history. The key check runs locally.
 Your AI app may keep a copy of the chat.

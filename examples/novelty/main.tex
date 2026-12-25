@@ -1,0 +1,25 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm]{geometry}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\definecolor{ink}{HTML}{193D57}
+\definecolor{teal}{HTML}{12665A}
+\titleformat{\section}{\sffamily\LARGE\color{ink}\bfseries}{}{0pt}{}
+\titleformat{\subsection}{\sffamily\large\color{teal}\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{12pt}{5pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\pagestyle{empty}
+\begin{document}
+{\sffamily\color{teal}\bfseries PAPERGRAPH \hfill SAMPLE CHECK \enspace / \enspace 01}\par
+{\color{teal}\hrule}
+\input{notes}
+\subsection*{Reading the evidence}
+These fictional observatories used different sites and times.
+Check the altitude and the measurement method before comparing their results.
+The two papers alone cannot show whether the infrared method is new.
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

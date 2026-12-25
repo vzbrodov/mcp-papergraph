@@ -23,21 +23,36 @@ def search_id(paper: dict) -> str | None:
     return paper.get("doi") or paper.get("openalex") or paper.get("arxiv") or paper.get("bibcode")
 
 
-async def resolve(library: Library, zotero: Zotero, raw: str, identity: tuple[str, str]) -> dict:
+async def resolve(
+    library: Library,
+    zotero: Zotero,
+    raw: str,
+    identity: tuple[str, str],
+    *,
+    include_abstract: bool = False,
+) -> dict:
     source, value = identity
     if source == "zotero":
         item = await safe(zotero.item(value, with_pdf=True))
         return {
             "title": item["title"],
             "version": "Zotero attachment",
+            "abstract": item.get("abstract"),
+            "year": item.get("year"),
+            "record_url": item.get("select"),
             "citation": item.get("citation"),
             "citation_error": item.get("citation_error"),
             "file": item.get("file"),
             "message": item.get("pdf_error"),
         }
-    opened = await open_copy(library, raw, None, None, "keyword", 1)
+    opened = await open_copy(
+        library, raw, None, None, "keyword", 1, include_abstract=include_abstract
+    )
     return {
         "title": opened["paper"]["title"],
+        "abstract": opened.get("abstract"),
+        "year": opened["paper"].get("year"),
+        "record_url": opened["paper"].get("url"),
         "version": opened["version"],
         "retracted": opened.get("retracted"),
         "citation": opened.get("citation"),
@@ -229,17 +244,7 @@ def markdown(rows: list[dict], topics: dict, changes: list[dict], groups: list[d
     return "\n".join(lines)
 
 
-async def literature_review(
-    library: Library,
-    zotero: Zotero,
-    query: str | None = None,
-    paper_ids: list[str] | None = None,
-    pdfs: dict[str, str] | None = None,
-    themes: dict[str, str] | None = None,
-    sources: list[Source] | None = None,
-    limit: int = 3,
-    mode: SearchMode = "auto",
-) -> dict:
+async def select_sources(library, query, paper_ids, pdfs, sources, limit):
     if sum(x is not None for x in (query, paper_ids, pdfs)) != 1:
         raise ValueError("Choose one input. Use query, paper_ids or pdfs.")
     if sources and query is None:
@@ -248,10 +253,6 @@ async def literature_review(
         any(not KEY.fullmatch(k) for k in pdfs) or len({k.casefold() for k in pdfs}) != len(pdfs)
     ):
         raise ValueError("Use distinct BibTeX keys starting with a letter.")
-    themes = themes or {}
-    if any(not k.strip() or not set(words(v)) - STOP for k, v in themes.items()):
-        raise ValueError("Give each theme a name and at least one search term.")
-    topics = DEFAULT_TOPICS | themes
     errors = {}
     if query is not None:
         if not query.strip():
@@ -266,16 +267,17 @@ async def literature_review(
     else:
         candidates = [{"key": k, "file": v, "title": v} for k, v in (pdfs or {}).items()]
 
-    rows = []
-    seen = {}
-    used = set()
-    entries = []
+    return candidates, errors
+
+
+async def open_sources(library, zotero, candidates, query, pdfs, *, include_abstract=False):
+    """Open one selected source at a time so each PDF can be read before cache eviction."""
     opened = {}
     for index, candidate in enumerate(candidates, 1):
         row = {"id": f"P{index}", "title": candidate.get("title") or f"Source {index}"}
-        rows.append(row)
         if candidate.get("retracted"):
             row.update(status="excluded", message="OpenAlex marks this work as retracted.")
+            yield row, None
             continue
         if pdfs:
             item = candidate
@@ -283,21 +285,67 @@ async def literature_review(
             raw = search_id(candidate) if query else candidate["id"]
             if not raw:
                 row.update(status="unavailable", message="No paper ID found.")
+                yield row, None
                 continue
             row["paper_id"] = raw
             try:
                 # A public search result must never trigger a lookup in a private library.
                 identity = identifier(raw) if query else lookup_id(raw)
                 if identity not in opened:
-                    opened[identity] = await resolve(library, zotero, raw, identity)
+                    opened[identity] = await resolve(
+                        library, zotero, raw, identity, include_abstract=include_abstract
+                    )
                 item = opened[identity]
             except (ValueError, LibraryError) as exc:
                 row.update(status="unavailable", message=str(exc))
+                yield row, None
                 continue
             row.update(title=item["title"], version=item["version"])
             if item.get("retracted"):
                 row.update(status="excluded", message="OpenAlex marks this work as retracted.")
+                yield row, None
                 continue
+        yield row, item
+
+
+def assign_key(row, item, pdfs, used, entries):
+    if pdfs:
+        row["key"] = item["key"]
+    elif cite := item.get("citation"):
+        base = cite["key"]
+        key = free_key(base, used)
+        used.add(key.casefold())
+        row["key"] = key
+        row["warnings"].extend(cite["notes"])
+        entries.append(cite["bibtex"].replace("{" + base + ",", "{" + key + ",", 1))
+    else:
+        row["warnings"].append(item.get("citation_error") or "Check the citation.")
+
+
+async def literature_review(
+    library: Library,
+    zotero: Zotero,
+    query: str | None = None,
+    paper_ids: list[str] | None = None,
+    pdfs: dict[str, str] | None = None,
+    themes: dict[str, str] | None = None,
+    sources: list[Source] | None = None,
+    limit: int = 3,
+    mode: SearchMode = "auto",
+) -> dict:
+    themes = themes or {}
+    if any(not k.strip() or not set(words(v)) - STOP for k, v in themes.items()):
+        raise ValueError("Give each theme a name and at least one search term.")
+    topics = DEFAULT_TOPICS | themes
+    candidates, errors = await select_sources(library, query, paper_ids, pdfs, sources, limit)
+    rows = []
+    seen = {}
+    used = set()
+    entries = []
+    async for row, item in open_sources(library, zotero, candidates, query, pdfs):
+        rows.append(row)
+        if not item:
+            continue
         filename = item.get("file")
         if not filename:
             row.update(status="unavailable", message=item.get("message") or "No PDF available.")
@@ -325,17 +373,7 @@ async def literature_review(
         row.update(status="reviewed", mode=paper["mode"], evidence=evidence, warnings=[])
         if paper.get("warning"):
             row["warnings"].append(paper["warning"])
-        if pdfs:
-            row["key"] = item["key"]
-        elif cite := item.get("citation"):
-            base = cite["key"]
-            key = free_key(base, used)
-            used.add(key.casefold())
-            row["key"] = key
-            row["warnings"].extend(cite["notes"])
-            entries.append(cite["bibtex"].replace("{" + base + ",", "{" + key + ",", 1))
-        else:
-            row["warnings"].append(item.get("citation_error") or "Check the citation.")
+        assign_key(row, item, pdfs, used, entries)
         for hit in evidence.values():
             if "key" in row:
                 hit["latex"] = page_cite(row["key"], hit)

@@ -152,6 +152,8 @@ async def open_copy(
     key: str | None,
     mode: SearchMode,
     limit: int,
+    *,
+    include_abstract: bool = False,
 ) -> dict:
     identifier(paper_id)
     if query is not None and not query.strip():
@@ -164,6 +166,8 @@ async def open_copy(
         "retracted": copy.retracted,
         "url": copy.url,
     }
+    if include_abstract:
+        result["abstract"] = (copy.paper.abstract or "")[:12000]
     try:
         result["citation"] = citation(copy.paper, key)
     except ValueError as exc:

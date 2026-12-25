@@ -158,6 +158,50 @@ def rank(
     return hits
 
 
+def select_mode(mode: SearchMode) -> SearchMode:
+    selected = mode
+    if mode == "auto":
+        selected = "hybrid" if semantic.installed() else "keyword"
+    elif mode != "keyword" and not semantic.installed():
+        raise ValueError("Run setup with --semantic, or use keyword mode.")
+    return selected
+
+
+def match_passages(
+    chunks: list[dict],
+    topics: dict[str, str],
+    limit: int,
+    mode: SearchMode,
+    include_references: bool = False,
+    match_sections: bool = False,
+) -> dict:
+    selected = select_mode(mode)
+    row = {"mode": selected}
+    similarity = {}
+    if selected != "keyword":
+        try:
+            values = semantic.similarities(list(topics.values()), [c["excerpt"] for c in chunks])
+            similarity = dict(zip(topics, values, strict=True))
+        except (OSError, ValueError) as exc:
+            message = str(exc) if isinstance(exc, ValueError) else "Could not read the model."
+            if mode != "auto":
+                return {"error": message}
+            row.update(mode="keyword", warning=message)
+    row["matches"] = {
+        name: rank(
+            chunks,
+            query,
+            limit,
+            include_references,
+            mode=row["mode"],
+            scores=similarity.get(name),
+            match_sections=match_sections,
+        )
+        for name, query in topics.items()
+    }
+    return row
+
+
 def review(
     files: list[str],
     topics: dict[str, str],
@@ -171,12 +215,8 @@ def review(
         not name.strip() or not set(words(q)) - STOP for name, q in topics.items()
     ):
         raise ValueError("Give each topic a name and at least one search term.")
+    select_mode(mode)
     rows = []
-    selected = mode
-    if mode == "auto":
-        selected = "hybrid" if semantic.installed() else "keyword"
-    elif mode != "keyword" and not semantic.installed():
-        raise ValueError("Run setup with --semantic, or use keyword mode.")
     for filename in dict.fromkeys(files):
         try:
             pages = load_pdf(filename)
@@ -185,32 +225,9 @@ def review(
             rows.append({"file": filename, "error": message})
             continue
         chunks = list(passages(pages))
-        row = {"file": filename, "pages": len(pages), "mode": selected}
-        similarity = {}
-        if selected != "keyword":
-            try:
-                values = semantic.similarities(
-                    list(topics.values()), [c["excerpt"] for c in chunks]
-                )
-                similarity = dict(zip(topics, values, strict=True))
-            except (OSError, ValueError) as exc:
-                message = str(exc) if isinstance(exc, ValueError) else "Could not read the model."
-                if mode != "auto":
-                    rows.append({"file": filename, "error": message})
-                    continue
-                row.update(mode="keyword", warning=message)
-        row["matches"] = {
-            name: rank(
-                chunks,
-                query,
-                limit,
-                include_references,
-                mode=row["mode"],
-                scores=similarity.get(name),
-                match_sections=match_sections,
-            )
-            for name, query in topics.items()
-        }
+        row = {"file": filename, "pages": len(pages)} | match_passages(
+            chunks, topics, limit, mode, include_references, match_sections
+        )
         rows.append(row)
     return {
         "topics": topics,

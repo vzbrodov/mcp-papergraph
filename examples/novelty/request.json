@@ -1,0 +1,9 @@
+{
+  "hypothesis": "Cloud cover did reduce the nightly cooling rate.",
+  "results": {
+    "Sample": "The team recorded 17 clear nights.",
+    "New sensor": "Infrared cameras detected ice crystals."
+  },
+  "pdfs": {"Coast": "coast.pdf", "Hill": "hill.pdf"},
+  "mode": "keyword"
+}
