@@ -1,0 +1,179 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = []
+# ///
+"""Install PaperGraph from this folder and connect a local MCP client."""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+VENV = ROOT / ".venv"
+BIN = VENV / ("Scripts" if os.name == "nt" else "bin")
+PYTHON = BIN / ("python.exe" if os.name == "nt" else "python")
+SERVER = BIN / ("mcp-papergraph.exe" if os.name == "nt" else "mcp-papergraph")
+
+
+def settings(pdf_dir: Path | None) -> dict:
+    entry = {"command": str(SERVER)}
+    if pdf_dir is not None:
+        folder = pdf_dir.expanduser().resolve()
+        if not folder.is_dir():
+            raise ValueError("Choose an existing folder for --pdf-dir.")
+        entry["env"] = {"PAPERGRAPH_PDF_DIR": str(folder)}
+    return entry
+
+
+def config_text(client: str, entry: dict) -> str:
+    if client != "codex":
+        return json.dumps({"mcpServers": {"papergraph": entry}}, indent=2, ensure_ascii=False)
+    lines = [
+        "[mcp_servers.papergraph]",
+        "command = " + json.dumps(entry["command"], ensure_ascii=False),
+    ]
+    if "env" in entry:
+        lines += ["", "[mcp_servers.papergraph.env]"]
+        lines += [f"{k} = {json.dumps(v, ensure_ascii=False)}" for k, v in entry["env"].items()]
+    return "\n".join(lines)
+
+
+def add_command(client: str, entry: dict) -> list[str]:
+    env = [arg for k, v in entry.get("env", {}).items() for arg in ("--env", f"{k}={v}")]
+    if client == "codex":
+        return ["codex", "mcp", "add", "papergraph", *env, "--", entry["command"]]
+    return [
+        "claude",
+        "mcp",
+        "add",
+        *env,
+        "--transport",
+        "stdio",
+        "--scope",
+        "user",
+        "papergraph",
+        "--",
+        entry["command"],
+    ]
+
+
+def desktop_path() -> Path:
+    if sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    elif os.name == "nt":
+        base = Path(os.environ["APPDATA"])
+    else:
+        base = Path.home() / ".config"
+    return base / "Claude" / "claude_desktop_config.json"
+
+
+def update_desktop(path: Path, entry: dict) -> None:
+    if not path.parent.is_dir() or path.is_symlink():
+        raise ValueError("Open Claude Desktop settings first, or use --print-config.")
+    original = path.read_bytes() if path.exists() else None
+    try:
+        data = json.loads(original) if original is not None else {}
+    except (ValueError, UnicodeError):
+        raise ValueError("Check the JSON in Claude Desktop settings. No changes made.") from None
+    if not isinstance(data, dict) or not isinstance(data.setdefault("mcpServers", {}), dict):
+        raise TypeError("Expected an mcpServers object. No changes made.")
+    servers = data["mcpServers"]
+    if "papergraph" in servers:
+        if servers["papergraph"] == entry:
+            return
+        raise ValueError("Claude Desktop already has a different papergraph entry. Check it first.")
+    servers["papergraph"] = entry
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+        temp = Path(f.name)
+        f.write((json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode())
+    try:
+        if (path.read_bytes() if path.exists() else None) != original:
+            raise ValueError("Settings changed during setup. Please try again.")
+        temp.replace(path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def register_cli(client: str, entry: dict) -> None:
+    # Reading a server can return secret values. Never echo that output.
+    current = subprocess.run(
+        [client, "mcp", "get", "papergraph", *(["--json"] if client == "codex" else [])],
+        capture_output=True,
+        check=False,
+        timeout=30,
+    )
+    if current.returncode == 0:
+        if client == "codex":
+            config = json.loads(current.stdout)
+            found = config.get("transport") or {}
+            if (
+                config.get("enabled")
+                and found.get("type") == "stdio"
+                and found.get("command") == entry["command"]
+                and not found.get("args")
+                and (found.get("env") or {}).get("PAPERGRAPH_PDF_DIR")
+                == entry.get("env", {}).get("PAPERGRAPH_PDF_DIR")
+            ):
+                return
+        raise ValueError(f"An entry already exists. Check it with {client} mcp get papergraph.")
+    if client == "codex" and b"no mcp server named" not in current.stderr.lower():
+        raise ValueError("Could not check Codex settings. Run codex mcp list.")
+    subprocess.run(add_command(client, entry), check=True, timeout=30)
+
+
+def install(entry: dict) -> None:
+    if not PYTHON.is_file():
+        subprocess.run(["uv", "venv", "--python", sys.executable, str(VENV)], check=True)
+    subprocess.run(
+        [
+            "uv",
+            "pip",
+            "install",
+            "--python",
+            str(PYTHON),
+            "--reinstall-package",
+            "mcp-papergraph",
+            str(ROOT),
+        ],
+        check=True,
+    )
+    env = os.environ.copy()
+    env.pop("PAPERGRAPH_PDF_DIR", None)
+    env.update(entry.get("env", {}))
+    subprocess.run([str(SERVER), "--self-test"], env=env, check=True, timeout=40)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("client", choices=["codex", "claude", "desktop"])
+    parser.add_argument("--pdf-dir", type=Path, help="Share PDFs in this folder with the client.")
+    parser.add_argument(
+        "--print-config", action="store_true", help="Print settings only. No changes."
+    )
+    args = parser.parse_args()
+    try:
+        entry = settings(args.pdf_dir)
+        if args.print_config:
+            print(config_text(args.client, entry))
+            return
+        if not shutil.which("uv"):
+            raise ValueError("Install uv first. See the README for the setup link.")
+        if args.client != "desktop" and not shutil.which(args.client):
+            raise ValueError(f"Install the {args.client} CLI first, or use --print-config.")
+        install(entry)
+        if args.client == "desktop":
+            update_desktop(desktop_path(), entry)
+        else:
+            register_cli(args.client, entry)
+    except (OSError, TypeError, ValueError, subprocess.SubprocessError) as exc:
+        parser.exit(1, f"Setup failed. {exc}\n")
+    print("PaperGraph is ready. Restart your app and ask it to list the PaperGraph tools.")
+
+
+if __name__ == "__main__":
+    main()

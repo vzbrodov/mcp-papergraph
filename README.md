@@ -7,6 +7,73 @@ computer. Search arXiv, OpenAlex and Crossref. For astronomy, you can also
 use NASA ADS. You can also compare local PDFs and check a list of references
 before you submit a paper.
 
+## Quick start
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and your AI app.
+If you already have the project, open a terminal in its folder and pick **one** command.
+
+| App | Run this command |
+| --- | --- |
+| [Codex](https://developers.openai.com/codex/mcp/) | `uv run setup_mcp.py codex` |
+| [Claude Code](https://code.claude.com/docs/en/mcp) | `uv run setup_mcp.py claude` |
+| [Claude Desktop](https://modelcontextprotocol.io/docs/develop/connect-local-servers) | `uv run setup_mcp.py desktop` |
+
+For Codex or Claude Code, make sure the app command works in your terminal.
+For Claude Desktop, open the app once and quit it before setup.
+
+Setup installs PaperGraph in `.venv`, tests the local connection and adds the
+server to your app. Keep the project folder in place. The app uses the local
+copy and can start it offline. Restart the app and open a new chat.
+
+**First test** — ask your app to use PaperGraph to check `\cite{Test}` against
+an empty bibliography. It should report the missing key `Test`. This test needs
+no API keys or online libraries.
+
+### Include local PDFs
+
+Add `--pdf-dir` to the setup command **when you first connect**. For example, on
+macOS or Linux, if your papers are in a folder called `Papers` in your home folder, run
+
+```sh
+uv run setup_mcp.py codex --pdf-dir "$HOME/Papers"
+```
+
+Only pick a folder you want to share with your app. See [PDF tools](#read-and-compare-local-pdfs)
+for Poppler and examples. You can leave out this option for online search and BibTeX.
+
+### Connect from GitHub without a local project folder
+
+If you have Git and uv, you can use the version on GitHub directly.
+Pick **one** command. The first start needs internet access.
+
+**Codex**
+
+```sh
+codex mcp add papergraph -- uvx --from git+https://github.com/vzbrodov/mcp-papergraph mcp-papergraph
+```
+
+**Claude Code**
+
+```sh
+claude mcp add --transport stdio --scope user papergraph -- uvx --from git+https://github.com/vzbrodov/mcp-papergraph mcp-papergraph
+```
+
+### Check or change your setup
+
+- Codex and Claude Code use your user settings. The server is available across projects.
+  Use `codex mcp get papergraph` or `claude mcp get papergraph` to see the entry.
+- To change the folder, remove the old entry first. Run `codex mcp remove papergraph`
+  or `claude mcp remove --scope user papergraph`, then run setup again.
+- Claude Desktop keeps the other entries in `claude_desktop_config.json`.
+  In **Settings → Developer → Edit Config**, you can change or remove the
+  `papergraph` entry under `mcpServers`. Restart the app after a change.
+- To see the settings without changing them, add `--print-config` to the setup
+  command. It prints TOML for Codex and JSON for Claude. If you install by hand,
+  run `uv venv` and `uv pip install .` before you use the settings.
+- In the project folder, run `uv run --no-sync mcp-papergraph --self-test` for
+  a local MCP test. Run `uv run --no-sync mcp-papergraph --check` to test the
+  online libraries. The second test skips NASA ADS if you have no token.
+
 ## Try it
 
 > Find five papers about asteroid light curves. Include BibTeX for each paper.
@@ -20,36 +87,6 @@ The last example gives you `\cite{Priem2022}` and a [BibTeX entry](examples/refe
 You can try the [LaTeX file](examples/main.tex) and the BibTeX file in a new Overleaf project.
 Upload both files and click **Recompile**. This example uses the
 [OpenAlex paper by Priem, Piwowar and Orr](https://arxiv.org/abs/2205.01833v2).
-
-## Set up the server
-
-You need Python 3.12 or later and [uv](https://docs.astral.sh/uv/).
-Open a terminal in the project folder.
-
-```sh
-uv venv
-uv pip install .
-```
-
-To test the connection, run `uv run --no-sync mcp-papergraph --check`.
-This sends a few public examples to the libraries. It skips NASA ADS if you
-have no token. It prints one line per library and exits.
-
-Add the server to an MCP app that supports **stdio**. Here is a common JSON format.
-Change the path to match your computer.
-
-```json
-{
-  "mcpServers": {
-    "papergraph": {
-      "command": "/full/path/to/mcp-papergraph/.venv/bin/mcp-papergraph"
-    }
-  }
-}
-```
-
-On Windows, use the path to `.venv\Scripts\mcp-papergraph.exe`.
-Restart the app. Ask it to list the PaperGraph tools. The app starts the server for you.
 
 ## Tools
 
@@ -255,9 +292,10 @@ After you install the project, run these commands from the project folder.
 ```sh
 uv pip install --group dev
 uv run --no-sync python -m unittest discover -s tests -v
-uv run --no-sync ruff check src tests
+uv run --no-sync ruff check setup_mcp.py src tests
 ```
 
+If Codex CLI is on your computer, one test uses a temporary Codex profile.
 The tests use sample API replies. They also start a local MCP client and server.
 If you have `pdflatex` and `bibtex`, one test builds a PDF. With Poppler and
 `pdflatex`, another test creates two papers and compares them through MCP.

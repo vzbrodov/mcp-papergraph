@@ -4,6 +4,8 @@ import argparse
 import asyncio
 import logging
 import os
+import shutil
+import sys
 from functools import wraps
 from typing import Annotated, Any, Literal
 
@@ -210,11 +212,51 @@ async def check_sources() -> int:
     return int(failed)
 
 
+async def self_test() -> int:
+    """Start a new server over stdio. No network calls or API keys are needed."""
+    from mcp import Client, MCPError, StdioServerParameters
+
+    env = {
+        key: os.environ[key] for key in ("PAPERGRAPH_PDF_DIR", "PYTHONPATH") if key in os.environ
+    }
+    params = StdioServerParameters(
+        command=sys.executable, args=["-m", "papergraph.server"], env=env
+    )
+    try:
+        async with asyncio.timeout(25), Client(params, read_timeout_seconds=10) as client:
+            tools = (await client.list_tools()).tools
+            reply = await client.call_tool(
+                "check_bibliography", {"latex": r"\cite{sample}", "bibtex": ""}
+            )
+            if reply.is_error or (reply.structured_content or {}).get("missing") != ["sample"]:
+                print("The bibliography test failed.")
+                return 1
+            print(f"MCP: OK ({len(tools)} tools). Bibliography check: OK.")
+            if env.get("PAPERGRAPH_PDF_DIR"):
+                files = await client.call_tool("list_pdfs", {"limit": 1})
+                if files.is_error:
+                    print("Could not open the PDF folder. Check PAPERGRAPH_PDF_DIR.")
+                    return 1
+                print(f"PDF folder: OK. Files: {files.structured_content['total']}.")
+                if not all(shutil.which(name) for name in ("pdftotext", "pdftoppm")):
+                    print("Install Poppler to read text and see page images.")
+    except (ExceptionGroup, MCPError, OSError, TimeoutError) as exc:
+        print(f"MCP test failed ({type(exc).__name__}). Check the Python environment.")
+        return 1
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description="Find and cite papers with MCP.")
-    parser.add_argument("--check", action="store_true", help="Check the libraries and exit.")
+    checks = parser.add_mutually_exclusive_group()
+    checks.add_argument(
+        "--self-test", action="store_true", help="Test MCP locally without the network."
+    )
+    checks.add_argument("--check", action="store_true", help="Check the libraries and exit.")
     args = parser.parse_args()
     logging.getLogger("httpx2").setLevel(logging.WARNING)
+    if args.self_test:
+        raise SystemExit(asyncio.run(self_test()))
     if args.check:
         raise SystemExit(asyncio.run(check_sources()))
     server.run(transport="stdio")
