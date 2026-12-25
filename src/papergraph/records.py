@@ -149,7 +149,9 @@ def arxiv_feed(content: bytes) -> list[Paper]:
         def field(tag: str, entry=entry) -> str:
             return " ".join(entry.findtext("{*}" + tag, "").split())
 
-        _, arxiv = identifier(field("id"))
+        source, arxiv = identifier(field("id"))
+        if source != "arxiv":
+            raise ValueError("Expected an arXiv ID.")
         url = f"https://arxiv.org/abs/{arxiv}"
         papers.append(
             Paper(

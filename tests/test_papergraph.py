@@ -211,6 +211,7 @@ class Libraries(unittest.IsolatedAsyncioTestCase):
                 {
                     "search_papers",
                     "get_paper",
+                    "open_paper",
                     "follow_citations",
                     "shared_references",
                     "cite_paper",

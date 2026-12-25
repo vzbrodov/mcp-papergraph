@@ -1,6 +1,6 @@
 # PaperGraph
 
-Find a paper, see who cites it, and get a reference for LaTeX.
+Find a paper, open its PDF and cite the exact page in LaTeX.
 
 PaperGraph is a small [MCP](https://modelcontextprotocol.io/) server. It runs on your
 computer. Search arXiv, OpenAlex and Crossref. For astronomy, you can also
@@ -29,6 +29,10 @@ copy and can start it offline. Restart the app and open a new chat.
 an empty bibliography. It should report the missing key `Test`. This test needs
 no API keys or online libraries.
 
+**Try an open PDF** — install [Poppler](https://poppler.freedesktop.org/) and
+ask your app to [find a passage and cite it](#open-a-paper-and-cite-a-page).
+You can use this with the basic setup. You do not need a PDF folder.
+
 ### Include local PDFs
 
 Add `--pdf-dir` to the setup command **when you first connect**. For example, on
@@ -41,7 +45,7 @@ uv run setup_mcp.py codex --pdf-dir "$HOME/Papers"
 Only pick a folder you want to share with your app. See [PDF tools](#read-and-compare-local-pdfs)
 for Poppler and examples. You can leave out this option for online search and BibTeX.
 
-### Search local papers by meaning
+### Search PDFs by meaning
 
 This option is for English papers. It can find a passage about “rotation period”
 when you ask “How fast does the asteroid spin?” Use the same setup command
@@ -122,6 +126,7 @@ Upload both files and click **Recompile**. This example uses the
 | Tool | What you can do |
 | --- | --- |
 | `search_papers` | Search by topic or title. Set `with_bibtex` to `true` for ready-to-use entries. |
+| `open_paper` | Open one paper by ID. Add a question to get passages, page links and LaTeX. |
 | `get_paper` | Read the title, authors, year, abstract and links when available. |
 | `follow_citations` | Use `references` for papers the authors cite. Use `citations` for papers that cite them. |
 | `shared_references` | Find sources that two papers both cite. |
@@ -131,6 +136,60 @@ Upload both files and click **Recompile**. This example uses the
 
 For online records, use a DOI, an arXiv ID, an OpenAlex work ID, an ADS bibcode or a link.
 For example, use `10.7717/peerj.4375`, `2205.01833v2` or `W2741809807`.
+
+### Open a paper and cite a page
+
+Try this in Codex or Claude with Poppler installed.
+
+> Use PaperGraph to open arXiv:2205.01833v2. Where does the paper explain
+> Canonical External IDs? Check the page, show me the link and give me
+> the LaTeX and BibTeX. Use the key Priem2022.
+
+Your app can also call `open_paper` after `search_papers`. Here are the
+arguments for this example.
+
+```json
+{
+  "paper_id": "2205.01833v2",
+  "query": "Canonical External ID",
+  "key": "Priem2022",
+  "mode": "keyword"
+}
+```
+
+Look for the passage on [PDF page 2](https://arxiv.org/pdf/2205.01833v2#page=2).
+Put `citation.bibtex` in `references.bib`. Use the `latex` from the match,
+such as `\cite[PDF p.~2]{Priem2022}`. If the file has a clear footer like
+“Page 3 of 10”, the command uses the printed number instead. Check it before
+you submit. The page link uses the PDF page number.
+
+- For `status: ready`, pass `file` as `filename` to `read_pdf` or `view_pdf_page`.
+  Use the `page` and `offset` from a match to check the text. You can also put
+  the file in `files` for `find_evidence` or `compare_papers`.
+- Leave out `query` to open a PDF without a search. An empty `matches` list
+  means the search found no passage. `search_failed` means it could not run.
+  Check `message` and try `view_pdf_page` for a scan.
+- For `link_only`, open `url` yourself and check the version. For `unavailable`,
+  the library has no open link. For `download_failed`, check the link and
+  the error message. You can also use a local copy.
+
+For an arXiv ID, PaperGraph asks arXiv for the exact version. For an ADS
+record, it tries the arXiv ID first. For a DOI or OpenAlex ID, it checks
+[open copies in OpenAlex](https://help.openalex.org/data/locations/).
+It can read direct PDF links from ACL Anthology, Nature, Springer and PLOS
+when OpenAlex marks the copy as open and published and the DOI matches the
+link. It can also use a linked arXiv preprint. When it opens a preprint,
+the citation is for that version. Check `retracted` and the citation notes.
+
+Each call downloads at most one PDF. It skips redirects and
+does not send library keys to PDF sites. The search inside the file runs
+on your computer. The server keeps up to five PDFs in memory (64 MiB total).
+Poppler reads a temporary copy. No file goes into your own PDF folder.
+Open the paper again if the server restarts or removes the file from memory.
+
+To test the full path with this example, run
+`uv run --no-sync mcp-papergraph --check-pdf` from the basic setup folder.
+This test needs the internet and `pdftotext`.
 
 ### Read and compare local PDFs
 
@@ -184,7 +243,7 @@ For a closer look, call `find_evidence` with `files` and a `query` such as
 The search skips sections it sees as reference lists. Use
 `include_references: true` to search them too.
 
-Both `find_evidence` and `compare_papers` accept a `mode`.
+Use `mode` with `open_paper`, `find_evidence` or `compare_papers`.
 
 | Mode | When to use it |
 | --- | --- |
@@ -209,8 +268,8 @@ The text tools read files up to 32 MiB, 200 pages and 2 MB of text.
 A scan may need OCR first. Some headings, columns and equations may be hard
 to read. Use `view_pdf_page` to check the original page in an app that supports images.
 
-The PDF tools do not call any online library. They can only open files directly
-in the folder you set. They skip hidden names and symbolic links. Your AI app
+These five tools work offline. They can read a file from `open_paper` or a PDF
+directly in the folder you set. They skip hidden names and symbolic links. Your AI app
 receives file names, text or page images when it calls these tools. Only put
 papers you want it to see in that folder.
 
@@ -326,7 +385,8 @@ It only sees the text you send. It cannot read other files or run custom command
 
 Set these optional values in the server environment. Keep keys out of Git.
 Search sends your words to the libraries you select. Other online tools send paper IDs.
-The server does not download PDFs or save a search history. The key check runs locally.
+Only `open_paper` and `--check-pdf` download PDFs. The server does not save a search
+history. The key check runs locally.
 Your AI app may keep a copy of the chat.
 
 ## Run the tests

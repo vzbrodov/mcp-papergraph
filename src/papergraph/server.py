@@ -19,6 +19,7 @@ from . import semantic
 from .evidence import DEFAULT_TOPICS, SearchMode, review, table
 from .latex import check, citation
 from .library import Library, LibraryError, safe
+from .open_paper import open_copy
 from .pdf import list_files, page_png, read_page
 from .records import Paper, Source, identifier
 from .verify import PaperID, Reference, verify
@@ -58,6 +59,7 @@ async def search_papers(
     with_bibtex: bool = False,
 ) -> dict[str, Any]:
     """Find papers by topic or title. Select ads for NASA ADS. Set with_bibtex for LaTeX.
+    Use open_paper with a result ID to search its open PDF and get page citations.
     The first matching record supplies the citation. Check errors for gaps.
     """
     if not query.strip():
@@ -72,6 +74,22 @@ async def get_paper(paper_id: PaperID) -> Paper:
     """Read a record by DOI, arXiv ID, OpenAlex work ID, ADS bibcode or a link."""
     identifier(paper_id)
     return await safe(library.lookup(paper_id))
+
+
+@online_tool
+async def open_paper(
+    paper_id: PaperID,
+    query: Query | None = None,
+    key: str | None = None,
+    mode: SearchMode = "auto",
+    limit: Annotated[int, Field(ge=1, le=5)] = 3,
+) -> dict[str, Any]:
+    """Get one open PDF by ID. Give a query to find passages with page links and LaTeX.
+    Prefer a versioned arXiv ID. A DOI may lead to a preprint. Check status and version.
+    Pass file to read_pdf, view_pdf_page, find_evidence or compare_papers in this session.
+    The PDF site does not receive your question. A match does not prove a claim.
+    """
+    return await open_copy(library, paper_id, query, key, mode, limit)
 
 
 @online_tool
@@ -140,7 +158,8 @@ async def read_pdf(
     page: Annotated[int, Field(ge=1)] = 1,
     offset: Annotated[int, Field(ge=0)] = 0,
 ) -> dict[str, Any]:
-    """Read a local PDF page. Pages start at 1. Use next_offset to read more on a long page.
+    """Read a page using a name from list_pdfs or the file from open_paper.
+    Pages start at 1. Use next_offset to read more on a long page.
     Equation labels and headings are estimates. Check math in the original PDF.
     """
     return await pdf_task(read_page, filename, page, offset)
@@ -148,7 +167,9 @@ async def read_pdf(
 
 @server.tool(annotations=local)
 async def view_pdf_page(filename: FileName, page: Annotated[int, Field(ge=1, le=200)]) -> Image:
-    """Show one PDF page as an image. Use it to check math, charts and tables. Pages start at 1."""
+    """Show a page from list_pdfs or open_paper as an image.
+    Use it to check math, charts and tables. Pages start at 1.
+    """
     return Image(data=await pdf_task(page_png, filename, page), format="png")
 
 
@@ -160,7 +181,7 @@ async def find_evidence(
     include_references: bool = False,
     mode: SearchMode = "auto",
 ) -> dict[str, Any]:
-    """Find passages in up to five local PDFs. Limit applies to each file.
+    """Find passages in up to five PDFs from list_pdfs or open_paper. Limit applies to each file.
     Auto uses hybrid search if installed. Use English queries for English papers.
     Use keyword mode for exact terms. Similarity does not show agreement.
     Use read_pdf with page and offset to check a passage. A match does not prove a claim.
@@ -174,7 +195,8 @@ async def compare_papers(
     topics: Annotated[dict[Topic, Query], Field(min_length=1, max_length=6)] | None = None,
     mode: SearchMode = "auto",
 ) -> dict[str, Any]:
-    """Get one passage per topic and paper for a review table. Use two to five local PDFs.
+    """Get one passage per topic and paper for a review table.
+    Use two to five PDFs from list_pdfs or open_paper.
     Set topics to names and search terms. Use English for semantic search.
     Default topics are methods, data, results and limits.
     """
@@ -218,6 +240,25 @@ async def check_sources() -> int:
     return int(failed)
 
 
+async def check_pdf() -> int:
+    """Check an online PDF, a known passage and its page through Poppler."""
+    try:
+        result = await open_copy(
+            library, "2205.01833v2", "Canonical External ID", "Priem2022", "keyword", 3
+        )
+    except (LibraryError, ValueError) as exc:
+        print(f"Open PDF: {exc}")
+        return 1
+    if any(
+        hit["page"] == 2 and "Canonical External ID" in " ".join(hit["excerpt"].split())
+        for hit in result.get("matches", [])
+    ):
+        print("Open PDF: OK. Found the test passage on PDF page 2.")
+        return 0
+    print("Open PDF:", result.get("message", "Could not find the test passage."))
+    return 1
+
+
 async def self_test() -> int:
     """Start a new server over stdio. No network calls or API keys are needed."""
     from mcp import Client, MCPError, StdioServerParameters
@@ -256,8 +297,8 @@ async def self_test() -> int:
                     print("Could not open the PDF folder. Check PAPERGRAPH_PDF_DIR.")
                     return 1
                 print(f"PDF folder: OK. Files: {files.structured_content['total']}.")
-                if not all(shutil.which(name) for name in ("pdftotext", "pdftoppm")):
-                    print("Install Poppler to read text and see page images.")
+            if not all(shutil.which(name) for name in ("pdftotext", "pdftoppm")):
+                print("Install Poppler to read text and see page images.")
     except (ExceptionGroup, MCPError, OSError, TimeoutError, ValueError) as exc:
         print(f"MCP test failed ({type(exc).__name__}). Check the Python environment.")
         return 1
@@ -271,10 +312,15 @@ def main():
         "--self-test", action="store_true", help="Test MCP locally without the network."
     )
     checks.add_argument("--check", action="store_true", help="Check the libraries and exit.")
+    checks.add_argument(
+        "--check-pdf", action="store_true", help="Test one online arXiv PDF with Poppler."
+    )
     args = parser.parse_args()
     logging.getLogger("httpx2").setLevel(logging.WARNING)
     if args.self_test:
         raise SystemExit(asyncio.run(self_test()))
+    if args.check_pdf:
+        raise SystemExit(asyncio.run(check_pdf()))
     if args.check:
         raise SystemExit(asyncio.run(check_sources()))
     server.run(transport="stdio")

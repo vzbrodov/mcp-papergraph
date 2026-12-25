@@ -4,6 +4,7 @@ import asyncio
 import os
 import re
 import time
+from contextlib import asynccontextmanager
 from itertools import zip_longest
 from urllib.parse import quote
 from xml.etree.ElementTree import ParseError
@@ -23,6 +24,7 @@ from .records import (
     openalex,
 )
 
+USER_AGENT = "mcp-papergraph/0.6 (https://github.com/vzbrodov/mcp-papergraph)"
 ARXIV = "https://export.arxiv.org/api/query"
 OPENALEX = "https://api.openalex.org/works"
 CROSSREF = "https://api.crossref.org/works"
@@ -48,8 +50,15 @@ class Library:
         self.arxiv_lock = asyncio.Lock()
         self.next_arxiv = 0.0
 
+    @asynccontextmanager
+    async def arxiv_slot(self):
+        async with self.arxiv_lock:
+            await asyncio.sleep(max(0, self.next_arxiv - time.monotonic()))
+            self.next_arxiv = time.monotonic() + 3.1
+            yield
+
     async def fetch(self, url: str, **params):
-        headers = {"User-Agent": "mcp-papergraph/0.5 (https://github.com/vzbrodov/mcp-papergraph)"}
+        headers = {"User-Agent": USER_AGENT}
         if url == ADS:
             token = os.getenv("ADS_API_TOKEN", "").strip()
             if not token:
@@ -65,9 +74,7 @@ class Library:
         ) as client:
             try:
                 if url == ARXIV:
-                    async with self.arxiv_lock:
-                        await asyncio.sleep(max(0, self.next_arxiv - time.monotonic()))
-                        self.next_arxiv = time.monotonic() + 3.1
+                    async with self.arxiv_slot():
                         response = await client.get(url, params=params)
                 else:
                     response = await client.get(url, params=params)

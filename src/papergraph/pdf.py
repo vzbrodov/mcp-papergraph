@@ -1,13 +1,17 @@
-"""Read text from PDFs in a folder chosen by the server owner."""
+"""Read PDFs from the session or a folder chosen by the server owner."""
 
 import os
 import re
 import shutil
 import stat
 import subprocess
+import tempfile
+from collections import OrderedDict
+from contextlib import contextmanager
 from dataclasses import dataclass
+from hashlib import sha256
 from pathlib import Path
-from threading import Timer
+from threading import Lock, Timer
 
 MAX_BYTES = 32 * 1024 * 1024
 MAX_PAGES = 200
@@ -102,16 +106,56 @@ def parse_pages(text: str) -> list[Page]:
     return pages
 
 
-def convert(filename: str, program: str, options: list[str]) -> bytes:
+# Session handles use a colon, which is never valid in a local file name.
+class SessionPDFs:
+    def __init__(self):
+        self.entries = OrderedDict()
+        self.lock = Lock()
+
+    def store(self, url: str, data: bytes) -> str:
+        name = "open:" + sha256(data).hexdigest() + ".pdf"
+        with self.lock:
+            self.entries[name] = (url, data)
+            self.entries.move_to_end(name)
+            while (
+                len(self.entries) > 5
+                or sum(len(body) for _, body in self.entries.values()) > 64 * 1024 * 1024
+            ):
+                self.entries.popitem(last=False)
+        return name
+
+    def find(self, url: str) -> str | None:
+        with self.lock:
+            name = next((n for n, (u, _) in self.entries.items() if u == url), None)
+            if name:
+                self.entries.move_to_end(name)
+            return name
+
+    def read(self, name: str) -> bytes:
+        with self.lock:
+            if name not in self.entries:
+                raise ValueError("This PDF is no longer in memory. Call open_paper again.")
+            self.entries.move_to_end(name)
+            return self.entries[name][1]
+
+
+session_pdfs = SessionPDFs()
+
+
+@contextmanager
+def pdf_stream(filename: str):
+    if filename.startswith("open:"):
+        data = session_pdfs.read(filename)
+        with tempfile.TemporaryFile() as stream:
+            stream.write(data)
+            stream.seek(0)
+            yield stream
+        return
     if not valid_name(filename):
         raise ValueError("Use a PDF file name from list_pdfs, with no folder or URL.")
     path = folder() / filename
     if path.is_symlink() or not path.is_file():
         raise ValueError("PDF not found. Use list_pdfs to see the available files.")
-    executable = shutil.which(program)
-    if executable is None:
-        raise ValueError(f"Install Poppler with {program} to read PDFs.")
-
     # Pass the open file on stdin. No user value becomes a command or a flag.
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     with os.fdopen(os.open(path, flags), "rb", buffering=0) as stream:
@@ -121,6 +165,15 @@ def convert(filename: str, program: str, options: list[str]) -> bytes:
         if b"%PDF-" not in stream.read(1024):
             raise ValueError("This file has no PDF header.")
         stream.seek(0)
+        yield stream
+
+
+def convert(filename: str, program: str, options: list[str]) -> bytes:
+    executable = shutil.which(program)
+    if executable is None:
+        raise ValueError(f"Install Poppler with {program} to read PDFs.")
+
+    with pdf_stream(filename) as stream:
         # Stop a large output before buffering the complete document in memory.
         limit = MAX_TEXT if program == "pdftotext" else 8 * 1024 * 1024
         with subprocess.Popen(
