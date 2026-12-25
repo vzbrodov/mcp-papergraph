@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mcp-papergraph"
+version = "0.1.0"
+description = "Search scholarly metadata and follow citations over MCP"
+requires-python = ">=3.12"
+readme = "README.md"
+dependencies = ["mcp>=2.3,<3", "httpx2>=2.10,<3", "pydantic>=2.12,<3"]
+
+[project.scripts]
+mcp-papergraph = "papergraph.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/papergraph"]
+
+[dependency-groups]
+dev = ["ruff>=0.14,<1"]
+
+[tool.ruff]
+line-length = 100
