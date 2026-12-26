@@ -1,0 +1,51 @@
+{
+  "records": [
+    {
+      "source": "crossref",
+      "paper_id": "10.1234/example-lake",
+      "title": "Fictional example — Nightly cooling at Pine Lake",
+      "abstract": "",
+      "year": 2024
+    },
+    {
+      "source": "crossref",
+      "paper_id": "local:crossref-2",
+      "title": "Fictional example — Evening clouds at Ridge Hill",
+      "abstract": "",
+      "year": 2024
+    }
+  ],
+  "search": {
+    "query": "cloud cover summer nights",
+    "searched_at": "2026-01-01T12:00:00Z",
+    "sources": [
+      "arxiv",
+      "crossref"
+    ],
+    "per_source": 2,
+    "errors": {},
+    "at_limit": [
+      "crossref"
+    ],
+    "requests": {
+      "arxiv": {
+        "parameters": {
+          "search_query": "all:\"cloud\" AND all:\"cover\" AND all:\"summer\" AND all:\"nights\"",
+          "max_results": 2,
+          "sortBy": "relevance"
+        },
+        "paper_ids": []
+      },
+      "crossref": {
+        "parameters": {
+          "query.bibliographic": "cloud cover summer nights",
+          "rows": 2
+        },
+        "paper_ids": [
+          "10.1234/example-lake",
+          "local:crossref-2"
+        ]
+      }
+    }
+  }
+}

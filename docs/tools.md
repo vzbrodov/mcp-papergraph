@@ -19,6 +19,7 @@
 | [`author_papers`](search.md#find-an-author) | Filter one author's papers by year or topic. Get BibTeX if needed. |
 | [`check_novelty`](reviews.md#compare-an-idea-with-earlier-work) | Compare a hypothesis and results with papers. Find questions to follow up. |
 | [`search_review_records`](reviews.md#screen-papers-for-a-systematic-review) | Save a batch of library records with duplicates and a search log. |
+| [`combine_review_searches`](reviews.md#combine-searches-and-trace-each-record) | Combine saved searches offline and keep each record linked to its original query and library. |
 | [`systematic_review`](reviews.md#screen-papers-for-a-systematic-review) | Check criteria offline. Record decisions and get a CSV table and flow diagram. |
 | [`reconcile_reviews`](reviews.md#compare-two-independent-reviews) | Compare two reviewers’ decisions offline and apply agreed resolutions. |
 | [`extract_study_data`](reviews.md#extract-study-data-from-pdfs) | Find sample sizes, methods, results and labelled statistics in PDFs. Review the evidence and export accepted rows. |

@@ -55,7 +55,10 @@ TikZ, booktabs, longtable, caption, fancyhdr, titlesec and hyperref.
 For text outside pdfLaTeX's character set, compile the sources separately
 with a Unicode engine and fonts that cover the text.
 
-The example lacks a dated search log. The draft flags this gap.
+For [logged searches](reviews.md#combine-searches-and-trace-each-record),
+the draft lists each query, date, source and limit. The article folder includes
+`search-log.csv`, and the journal package keeps a copy in `checks/` for the authors.
+The fictional article example lacks a dated search log. The draft flags this gap.
 Verify the search strategy, study independence, risk of bias, source
 values and conclusions before submission. Add protocol details, funding
 and disclosures as applicable. A selection diagram alone cannot establish

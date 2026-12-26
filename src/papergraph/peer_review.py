@@ -367,21 +367,27 @@ def check_selection(review, selection, included, add):
                 None,
                 ", ".join(row["flags"]),
             )
-    search = review.dataset.search
-    if not search:
+    if not review.dataset.batches:
         add(
             "review",
             "search_log",
             "Supply dates and complete reproducible strategies for each source. The dataset has no dated search log.",
         )
-    else:
+    for index, search in enumerate(review.dataset.batches, 1):
+        prefix = f"Batch {index} — " if review.dataset.searches else ""
+        if not search.requests:
+            add(
+                "review",
+                "search_details",
+                "Supply the original per-source search parameters and counts.",
+            )
         if search.errors:
             add(
                 "review",
                 "failed_sources",
                 "Resolve or document failed searches.",
                 None,
-                ", ".join(search.errors),
+                prefix + ", ".join(search.errors),
             )
         if search.at_limit:
             add(
@@ -389,7 +395,7 @@ def check_selection(review, selection, included, add):
                 "search_limit",
                 "Check for omitted results beyond the search limit.",
                 None,
-                ", ".join(search.at_limit),
+                prefix + ", ".join(search.at_limit),
             )
 
 

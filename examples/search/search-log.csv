@@ -1,0 +1,6 @@
+"batch","searched_at","source","query","parameters","limit","status","records","paper_ids","first_row","last_row"
+"1","2026-01-01T12:00:00+00:00","arxiv","cloud cover summer nights","{""max_results"": 2, ""search_query"": ""all:\""cloud\"" AND all:\""cover\"" AND all:\""summer\"" AND all:\""nights\"""", ""sortBy"": ""relevance""}","2","ok","0","[]","",""
+"1","2026-01-01T12:00:00+00:00","crossref","cloud cover summer nights","{""query.bibliographic"": ""cloud cover summer nights"", ""rows"": 2}","2","at_limit","2","[""10.1234/example-lake"", ""local:batch-1-crossref-2""]","1","2"
+"2","2026-01-02T12:00:00+00:00","openalex","nightly cooling","{""per_page"": 2, ""search"": ""nightly cooling""}","2","ok","1","[""10.1234/example-lake""]","3","3"
+"2","2026-01-02T12:00:00+00:00","crossref","nightly cooling","{""query.bibliographic"": ""nightly cooling"", ""rows"": 2}","2","ok","1","[""local:batch-2-crossref-1""]","4","4"
+"2","2026-01-02T12:00:00+00:00","arxiv","nightly cooling","{""max_results"": 2, ""search_query"": ""all:\""nightly\"" AND all:\""cooling\"""", ""sortBy"": ""relevance""}","2","failed","","[]","",""

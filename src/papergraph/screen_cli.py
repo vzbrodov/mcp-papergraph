@@ -1,4 +1,4 @@
-"""Read a review JSON or BibTeX file and print one offline export."""
+"""Read saved searches, a review JSON or BibTeX and print one offline export."""
 
 import argparse
 import json
@@ -8,12 +8,19 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from .reconciliation import reconcile
-from .screening import Criteria, Review, from_bibtex, read_decisions, screen
+from .screening import Criteria, Dataset, Review, combine, from_bibtex, read_decisions, screen
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", type=Path)
+    parser.add_argument(
+        "--combine",
+        type=Path,
+        nargs="+",
+        metavar="BATCH.json",
+        help="Append saved search batches to the first raw search before screening.",
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
         "--decisions", type=Path, help="Replace decisions with the complete edited CSV table."
@@ -28,7 +35,17 @@ def main():
     parser.add_argument("--resolutions", type=Path, help="Edited conflict CSV from --reviewers.")
     parser.add_argument(
         "--format",
-        choices=["input", "json", "markdown", "csv", "mermaid", "dot", "conflicts"],
+        choices=[
+            "input",
+            "json",
+            "markdown",
+            "csv",
+            "mermaid",
+            "dot",
+            "conflicts",
+            "search-log",
+            "search-plan",
+        ],
         default="markdown",
     )
     args = parser.parse_args()
@@ -36,10 +53,18 @@ def main():
         parser.error("Use --reviewers A.csv B.csv for conflict tables and resolutions.")
     try:
         text = args.file.read_text(encoding="utf-8-sig")
-        if args.file.suffix.lower() == ".bib":
+        if args.combine:
+            batches = [Dataset.model_validate_json(text)]
+            batches.extend(
+                Dataset.model_validate_json(p.read_text(encoding="utf-8-sig")) for p in args.combine
+            )
+            review = Review(dataset=combine(batches), criteria=Criteria())
+        elif args.file.suffix.lower() == ".bib":
             review = Review(dataset=from_bibtex(text), criteria=Criteria())
+        elif isinstance(data := json.loads(text), dict) and "records" in data:
+            review = Review(dataset=Dataset.model_validate(data), criteria=Criteria())
         else:
-            review = Review.model_validate_json(text)
+            review = Review.model_validate(data)
         if args.reviewers:
             result = reconcile(
                 review.dataset,
@@ -73,6 +98,14 @@ def main():
         print(json.dumps(result, ensure_ascii=False, indent=2))
     elif args.format == "csv":
         sys.stdout.write(result["csv"])
+    elif args.format == "search-log":
+        if "search_csv" not in result:
+            parser.exit(1, "No per-source log. Supply saved searches with request details.\n")
+        sys.stdout.write(result["search_csv"])
+    elif args.format == "search-plan":
+        if "search_plan" not in result:
+            parser.exit(1, "No searches recorded in this dataset.\n")
+        print(json.dumps(result["search_plan"], indent=2, ensure_ascii=False))
     elif args.format == "conflicts":
         sys.stdout.write(result["comparison"]["conflicts_csv"])
     else:

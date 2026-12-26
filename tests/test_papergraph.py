@@ -224,6 +224,7 @@ class Libraries(unittest.IsolatedAsyncioTestCase):
                     "literature_review",
                     "check_novelty",
                     "search_review_records",
+                    "combine_review_searches",
                     "systematic_review",
                     "reconcile_reviews",
                     "extract_study_data",

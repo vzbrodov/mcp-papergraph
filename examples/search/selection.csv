@@ -1,0 +1,5 @@
+row,source,bib_key,paper_id,title,year,action,duplicate_of,reason,study_id,flags
+1,crossref,,10.1234/example-lake,Fictional example — Nightly cooling at Pine Lake,2024,pending,,,,No abstract
+2,crossref,,local:batch-1-crossref-2,Fictional example — Evening clouds at Ridge Hill,2024,pending,,,,No abstract
+3,openalex,,10.1234/example-lake,Fictional example — Nightly cooling at Pine Lake,2024,duplicate,10.1234/example-lake,Same ID,,No abstract
+4,crossref,,local:batch-2-crossref-1,Fictional example — Temperature at dawn in Forest Bay,2024,pending,,,,No abstract

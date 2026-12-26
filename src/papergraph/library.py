@@ -52,6 +52,17 @@ class RecordNotFound(LibraryError):
     pass
 
 
+def search_parameters(source: Source, query: str, limit: int) -> dict[str, str | int]:
+    """Public search parameters, before fetch adds credentials or contact details."""
+    if source == "arxiv":
+        return {"search_query": arxiv_query(query), "max_results": limit, "sortBy": "relevance"}
+    if source == "ads":
+        return {"q": query, "fl": ADS_FIELDS, "rows": limit}
+    if source == "openalex":
+        return {"per_page": limit, "search": query}
+    return {"query.bibliographic": query, "rows": limit}
+
+
 class Library:
     def __init__(self, transport=None):
         self.transport = transport
@@ -99,22 +110,19 @@ class Library:
         return response.json()
 
     async def ads_search(self, query: str, limit: int) -> list[Paper]:
-        result = await self.fetch(ADS, q=query, fl=ADS_FIELDS, rows=limit)
-        return [ads(item) for item in result["response"]["docs"]]
+        return await self.search_one("ads", query, limit)
 
     async def search_one(self, source: Source, query: str, limit: int) -> list[Paper]:
+        params = search_parameters(source, query, limit)
         if source == "arxiv":
-            return await self.fetch(
-                ARXIV,
-                search_query=arxiv_query(query),
-                max_results=limit,
-                sortBy="relevance",
-            )
+            return await self.fetch(ARXIV, **params)
         if source == "ads":
-            return await self.ads_search(query, limit)
+            result = await self.fetch(ADS, **params)
+            return [ads(item) for item in result["response"]["docs"]]
         if source == "openalex":
-            return await self.works(limit, search=query)
-        result = await self.fetch(CROSSREF, **{"query.bibliographic": query, "rows": limit})
+            result = await self.fetch(OPENALEX, **params)
+            return [openalex(item) for item in result["results"]]
+        result = await self.fetch(CROSSREF, **params)
         return [crossref(item) for item in result["message"]["items"]]
 
     async def search(

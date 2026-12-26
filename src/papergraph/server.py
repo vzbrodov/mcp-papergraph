@@ -268,9 +268,21 @@ async def search_review_records(
 ) -> dict[str, Any]:
     """Collect a small dataset for a systematic review. Send only public query words.
     Limit applies to each library. Keep duplicates and check search.errors and search.at_limit.
-    Save the entire result as dataset for systematic_review. This is a limited search.
+    Save the entire result for systematic_review or combine_review_searches.
+    search.requests preserves public search parameters and the IDs in retrieval order.
     """
     return await screening.collect(library, query, sources, limit)
+
+
+@local_tool
+async def combine_review_searches(
+    batches: Annotated[list[screening.Dataset], Field(min_length=2, max_length=20)],
+) -> dict[str, Any]:
+    """Combine saved search_review_records results offline before screening.
+    Supply individual batches in order, up to 200 total records. Keep all duplicates.
+    Pass the entire result as dataset to systematic_review for the search log and decisions.
+    """
+    return screening.combine(batches).model_dump(mode="json", exclude_none=True)
 
 
 def review_dataset(dataset, bibtex):
@@ -292,6 +304,8 @@ async def systematic_review(
     Key decisions by paper_id or pass the complete edited table as decisions_csv.
     Only record actual reviewer decisions. Leave others pending.
     Include needs a study_id. Exclusions need a reason. Return CSV, Markdown and a PRISMA flow.
+    For logged searches, search_csv maps search parameters to original selection CSV row numbers.
+    Each search_plan entry can be passed to search_review_records for a fresh online search.
     """
     dataset = review_dataset(dataset, bibtex)
     if decisions_csv is not None:

@@ -1,0 +1,19 @@
+[
+  {
+    "query": "cloud cover summer nights",
+    "sources": [
+      "arxiv",
+      "crossref"
+    ],
+    "limit": 2
+  },
+  {
+    "query": "nightly cooling",
+    "sources": [
+      "openalex",
+      "crossref",
+      "arxiv"
+    ],
+    "limit": 2
+  }
+]

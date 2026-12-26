@@ -5,6 +5,7 @@
 - [Compare an idea with earlier work](#compare-an-idea-with-earlier-work)
 - [Prepare a literature review](#prepare-a-literature-review)
 - [Screen papers for a systematic review](#screen-papers-for-a-systematic-review)
+- [Combine searches and trace each record](#combine-searches-and-trace-each-record)
 - [Compare two independent reviews](#compare-two-independent-reviews)
 - [Extract study data from PDFs](#extract-study-data-from-pdfs)
 - [Run a meta-analysis](#run-a-meta-analysis)
@@ -169,7 +170,8 @@ Save the whole result as `dataset`. It contains `records` and a `search`
 log with the UTC time, query, sources and limits. The default is five
 results per library, with a maximum of 20. Check `search.errors` for failed
 requests and `search.at_limit` for libraries that may have more results.
-This is a small batch. A full review may need more searches and other sources.
+This is a small batch. If you ran several searches, [combine the saved results](#combine-searches-and-trace-each-record)
+before making decisions.
 
 **2. Screen the saved records.** Pass `dataset` and `criteria` to
 `systematic_review`. You can also pass `bibtex` with the text of a .bib file
@@ -253,6 +255,53 @@ for new reviews using library searches. Credit goes to Page et al.,
 the layout and shows pending decisions. It counts one report per retained ID.
 See [item 16a](https://pmc.ncbi.nlm.nih.gov/articles/PMC8005925/) for reporting
 guidance. Check the scope, counts and reasons before you publish.
+
+## Combine searches and trace each record
+
+> Combine my two saved searches with combine_review_searches. Show me where
+> each duplicate came from, which searches failed and which hit their limits.
+> Leave the screening decisions pending.
+
+Pass the complete outputs of `search_review_records` in the `batches` array.
+Use 2–20 individual searches with at most 200 raw records in total.
+Save the result as `dataset` for `systematic_review`. Combining and screening
+work offline. A single saved search also works directly.
+
+Try the [first search](../examples/search/clouds.json) and
+[second search](../examples/search/cooling.json) with fictional records.
+
+```sh
+uv run --no-sync papergraph-screen examples/search/clouds.json --combine examples/search/cooling.json --format input > combined.json
+uv run --no-sync papergraph-screen combined.json --format search-log > search-log.csv
+uv run --no-sync papergraph-screen combined.json --format csv > selection.csv
+uv run --no-sync papergraph-screen combined.json --format search-plan > search-plan.json
+```
+
+The [search log](../examples/search/search-log.csv) maps each query and library
+to the original `row` numbers in the [selection table](../examples/search/selection.csv).
+Rows 1 and 3 have the same DOI. The [report](../examples/search/report.md)
+counts four records, one duplicate and three pending decisions. Records without
+a public ID get a local ID specific to the batch, source and rank. Keep the batch
+order fixed once screening begins.
+
+| Status | How to read the record count |
+| --- | --- |
+| `ok` | The library returned the recorded number of items. Zero means an empty result. |
+| `at_limit` | The batch filled its limit. More results may exist. |
+| `failed` | The count is unknown. Check the saved error before retrying. |
+
+The MCP screening result includes `search_log` and `search_csv`. Both preserve
+the batch start time, public search parameters and ordered IDs. For example,
+arXiv receives `all:"nightly" AND all:"cooling"` for the query `nightly cooling`.
+Authentication headers and the Crossref contact address are omitted. Use only
+public terms. The query itself will appear in the log and manuscript.
+
+To repeat the search, pass each object in [search_plan](../examples/search/search-plan.json)
+to `search_review_records`. This step contacts the libraries again. Save fresh
+results separately because rankings and records can change. A capped search
+cannot establish complete coverage. Older summaries still work for screening,
+but without saved request details PaperGraph cannot export a per-source log
+or combine them.
 
 ## Compare two independent reviews
 

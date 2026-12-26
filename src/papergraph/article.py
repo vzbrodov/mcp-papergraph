@@ -171,17 +171,19 @@ PREAMBLE = r"""% Compile with pdfLaTeX, BibTeX, pdfLaTeX, pdfLaTeX.
 def selection_methods(review, selection, warnings):
     sources = ", ".join(f"{tex(name)} ({n})" for name, n in selection["by_source"].items())
     lines = [r"\section{Search and selection}", f"The review drew records from {sources}."]
-    if search := review.dataset.search:
+    if review.dataset.batches:
+        warnings.append("The recorded search was capped. Check coverage and search dates.")
+    for search in review.dataset.batches:
         lines.append(
             f"The recorded search on {tex(search.searched_at.isoformat())} used "
-            f"“{tex(search.query)}” with a limit of {search.per_source} records per source."
+            f"“{tex(search.query)}” in {', '.join(search.sources)} "
+            f"with a limit of {search.per_source} records per source."
         )
-        warnings.append("The recorded search was capped. Check coverage and search dates.")
         if search.errors:
             lines.append("Searches failed for " + ", ".join(search.errors) + ".")
         if search.at_limit:
             lines.append("The search reached its limit for " + ", ".join(search.at_limit) + ".")
-    else:
+    if not review.dataset.batches:
         warnings.append(
             "The dataset has no search log. Supply the search dates and full strategies."
         )
@@ -428,8 +430,11 @@ def draft(article: Article, review: Review, analysis: Analysis, accepted_csv=Non
     latex = "\n".join(lines) + "\n"
     if any(check(latex, references).values()):
         raise ValueError("Check the generated citations and bibliography for conflicting keys.")
+    files = {"main.tex": latex, "references.bib": references}
+    if "search_csv" in selection:
+        files["search-log.csv"] = selection["search_csv"]
     return {
-        "files": {"main.tex": latex, "references.bib": references},
+        "files": files,
         "counts": c,
         "k": result["k"],
         "pooled": pooled,

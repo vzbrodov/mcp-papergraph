@@ -16,6 +16,7 @@ from .manuscript import IGNORE, blank
 from .meta_analysis import Analysis
 from .peer_review import assess, document, prose
 from .screening import Input, Name, Review
+from .search_log import log_rows, search_csv
 
 Statement = Annotated[str, Field(min_length=1, max_length=1500)]
 Limit = Annotated[int, Field(ge=1, le=10000)]
@@ -443,7 +444,14 @@ def prepare(
         f"Complete the PRISMA worksheet against the final PDF. Locate {missing} items manually and verify the other candidates.",
         "Check the estimated abstract count, author order, letter, figures, citations and disclosures against the current journal instructions.",
     ]
-    if not review.dataset.search:
+    if rows := log_rows(review.dataset.batches):
+        output["checks/search-log.csv"] = search_csv(rows)
+        tasks.insert(
+            0, "Verify the search strategies, coverage and limits in checks/search-log.csv."
+        )
+    elif review.dataset.search:
+        tasks.insert(0, "Supply the original per-source search parameters and counts.")
+    else:
         tasks.insert(0, "Supply the missing dated search log and complete search strategies.")
     if plos:
         tasks.extend(

@@ -1,0 +1,60 @@
+{
+  "records": [
+    {
+      "source": "openalex",
+      "paper_id": "10.1234/example-lake",
+      "title": "Fictional example — Nightly cooling at Pine Lake",
+      "abstract": "",
+      "year": 2024
+    },
+    {
+      "source": "crossref",
+      "paper_id": "local:crossref-1",
+      "title": "Fictional example — Temperature at dawn in Forest Bay",
+      "abstract": "",
+      "year": 2024
+    }
+  ],
+  "search": {
+    "query": "nightly cooling",
+    "searched_at": "2026-01-02T12:00:00Z",
+    "sources": [
+      "openalex",
+      "crossref",
+      "arxiv"
+    ],
+    "per_source": 2,
+    "errors": {
+      "arxiv": "Could not reach the library. Try again later."
+    },
+    "at_limit": [],
+    "requests": {
+      "openalex": {
+        "parameters": {
+          "per_page": 2,
+          "search": "nightly cooling"
+        },
+        "paper_ids": [
+          "10.1234/example-lake"
+        ]
+      },
+      "crossref": {
+        "parameters": {
+          "query.bibliographic": "nightly cooling",
+          "rows": 2
+        },
+        "paper_ids": [
+          "local:crossref-1"
+        ]
+      },
+      "arxiv": {
+        "parameters": {
+          "search_query": "all:\"nightly\" AND all:\"cooling\"",
+          "max_results": 2,
+          "sortBy": "relevance"
+        },
+        "paper_ids": []
+      }
+    }
+  }
+}
