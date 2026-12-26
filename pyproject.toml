@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mcp-papergraph"
-version = "0.18.0"
+version = "0.26.0"
 description = "Find papers, check references and get BibTeX for LaTeX with MCP"
 requires-python = ">=3.12"
 readme = "README.md"
@@ -19,6 +19,11 @@ mcp-papergraph = "papergraph.server:main"
 papergraph-audit = "papergraph.audit_cli:main"
 papergraph-check = "papergraph.submission_cli:main"
 papergraph-screen = "papergraph.screen_cli:main"
+papergraph-extract = "papergraph.extract_cli:main"
+papergraph-meta = "papergraph.meta_cli:main"
+papergraph-article = "papergraph.article_cli:main"
+papergraph-peer-review = "papergraph.peer_cli:main"
+papergraph-submit = "papergraph.journal_cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/papergraph"]

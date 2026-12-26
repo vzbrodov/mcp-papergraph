@@ -1,0 +1,7 @@
+{
+  "title": "Cloud cover and overnight cooling in summer",
+  "objective": "We compared overnight temperature decreases on cloudy and clear summer nights across six fictional observing sites.",
+  "background": "The outcome was the temperature at dusk minus the temperature at dawn. Under this definition, a negative difference between cloudy and clear nights indicates less cooling on cloudy nights.",
+  "discussion": "All six refits retained a negative estimate. Omitting Fir Lake produced the largest shift. The summaries do not establish whether the sites used comparable instruments or whether successive nights were independent.",
+  "fictional": true
+}

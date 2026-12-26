@@ -1,0 +1,21 @@
+{
+  "outcome": "Nightly cooling difference",
+  "unit": "K",
+  "measure": "estimate",
+  "model": "random",
+  "timepoint": "Summer",
+  "studies": [
+    {"study_id": "Ash Ridge", "estimate": -0.19, "se": 0.08},
+    {"study_id": "Birch Cove", "estimate": -0.36, "se": 0.10},
+    {"study_id": "Clay Basin", "estimate": -0.08, "se": 0.12},
+    {"study_id": "Drift Lake", "estimate": -0.28, "se": 0.14},
+    {"study_id": "Elm Station", "estimate": -0.54, "se": 0.16},
+    {"study_id": "Fox Creek", "estimate": -0.21, "se": 0.18},
+    {"study_id": "Grove Plain", "estimate": -0.74, "se": 0.20},
+    {"study_id": "Heron Island", "estimate": -0.45, "se": 0.22},
+    {"study_id": "Iris Point", "estimate": -0.69, "se": 0.26},
+    {"study_id": "Juniper Hill", "estimate": -0.33, "se": 0.28},
+    {"study_id": "Kestrel Marsh", "estimate": -0.93, "se": 0.32},
+    {"study_id": "Larch Valley", "estimate": -0.62, "se": 0.36}
+  ]
+}

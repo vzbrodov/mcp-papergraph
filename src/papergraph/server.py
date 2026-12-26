@@ -16,17 +16,25 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from . import authors, novelty, project, screening, semantic, submission, versions, watches
+from .article import Article, draft
 from .audit import audit
 from .bibliography import build
 from .evidence import DEFAULT_TOPICS, SearchMode, review, table
+from .extraction import Outcomes, PDFs, Request, extract
 from .gaps import find_gaps, suggest
+from .journal import Submission, prepare
 from .latex import check, citation
 from .library import Library, LibraryError, safe
 from .literature import literature_review as make_review
 from .map import citation_map
+from .meta_analysis import Analysis, analyze
+from .meta_diagnostics import diagnose
 from .open_paper import open_copy
 from .pdf import list_files, page_png, read_page
+from .peer_review import assess
+from .reconciliation import reconcile
 from .records import Paper, Source, identifier
+from .revision import revise
 from .verify import PaperID, Reference, verify
 from .zotero import Zotero
 
@@ -265,6 +273,12 @@ async def search_review_records(
     return await screening.collect(library, query, sources, limit)
 
 
+def review_dataset(dataset, bibtex):
+    if (dataset is None) == (bibtex is None):
+        raise ValueError("Give either dataset or bibtex.")
+    return screening.from_bibtex(bibtex) if bibtex is not None else dataset
+
+
 @local_tool
 async def systematic_review(
     criteria: screening.Criteria,
@@ -279,15 +293,134 @@ async def systematic_review(
     Only record actual reviewer decisions. Leave others pending.
     Include needs a study_id. Exclusions need a reason. Return CSV, Markdown and a PRISMA flow.
     """
-    if (dataset is None) == (bibtex is None):
-        raise ValueError("Give either dataset or bibtex.")
-    if bibtex is not None:
-        dataset = screening.from_bibtex(bibtex)
+    dataset = review_dataset(dataset, bibtex)
     if decisions_csv is not None:
         if decisions is not None:
             raise ValueError("Use decisions or decisions_csv, not both.")
         decisions = screening.read_decisions(dataset, decisions_csv)
     return screening.screen(dataset, criteria, decisions)
+
+
+@local_tool
+async def reconcile_reviews(
+    criteria: screening.Criteria,
+    reviewer_a: screening.Decisions | Text,
+    reviewer_b: screening.Decisions | Text,
+    dataset: screening.Dataset | None = None,
+    bibtex: Text | None = None,
+    resolutions: screening.Decisions | Text | None = None,
+) -> dict[str, Any]:
+    """Compare two independent reviews offline using the same dataset or BibTeX and criteria.
+    For each reviewer give decisions keyed by paper_id or a complete systematic_review CSV.
+    Missing decisions and disagreements stay pending. Show comparison.rows to the reviewers.
+    Only apply explicit human resolutions by ID or from the edited comparison.conflicts_csv.
+    Return the comparison and the resulting systematic review with CSV and PRISMA flow.
+    """
+    return reconcile(review_dataset(dataset, bibtex), criteria, reviewer_a, reviewer_b, resolutions)
+
+
+@local_tool
+async def meta_analysis(
+    analysis: Analysis,
+    accepted_csv: Text | None = None,
+) -> dict[str, Any]:
+    """Pool 2–100 independent studies on one scale with a fixed or random effects model.
+    Specify outcome, unit, measure and model. Give studies or an extract_study_data CSV.
+    A mean needs n, mean and sd. A mean_difference uses first minus second, two independent
+    arms in groups order. An estimate needs an additive estimate and its se.
+    Check independence and comparability before pooling. Return weights, normal 95% intervals,
+    Q, I², Paule–Mandel tau², a forest plot as SVG, a CSV table and Markdown.
+    """
+    return analyze(analysis, accepted_csv)
+
+
+@local_tool
+async def meta_diagnostics(
+    analysis: Analysis,
+    accepted_csv: Text | None = None,
+) -> dict[str, Any]:
+    """Check sensitivity and funnel asymmetry offline using the same inputs as meta_analysis.
+    Refit without each independent study, plot estimates against SE, and report the classical
+    Egger test when supported. Inspect warnings and skipped tests. Asymmetry has many causes.
+    Never infer publication bias or exclude a study from these diagnostics alone.
+    """
+    return await asyncio.to_thread(diagnose, analysis, accepted_csv)
+
+
+@local_tool
+async def draft_review_article(
+    article: Article,
+    review: screening.Review,
+    analysis: Analysis,
+    accepted_csv: Text | None = None,
+    bibtex: Text | None = None,
+) -> dict[str, Any]:
+    """Draft an English LaTeX article offline. Give a title, objective, completed review and
+    meta_analysis inputs. Use article.report_ids to choose among reports for the same study.
+    Optional BibTeX supplies literal metadata. Keep fictional examples marked fictional.
+    Return main.tex and references.bib, study links and warnings. No TeX is executed.
+    Verify the sources and conclusions before using the draft.
+    """
+    return await asyncio.to_thread(draft, article, review, analysis, accepted_csv, bibtex)
+
+
+@local_tool
+async def peer_review_article(
+    latex: Text,
+    review: screening.Review,
+    analysis: Analysis,
+    references: Text | None = None,
+    article: Article | None = None,
+    accepted_csv: Text | None = None,
+) -> dict[str, Any]:
+    """Review an edited English PaperGraph article offline. Supply the current main.tex
+    and optionally references.bib as text, plus the original screening and synthesis inputs.
+    Pass article for report choices and fictional labels. Refit the model and locate
+    discrepancies and PRISMA 2020 candidate passages. Human review is still required.
+    """
+    return await asyncio.to_thread(
+        assess, latex, review, analysis, references, article, accepted_csv
+    )
+
+
+@local_tool
+async def revise_review_article(
+    latex: Text,
+    review: screening.Review,
+    analysis: Analysis,
+    references: Text | None = None,
+    article: Article | None = None,
+    accepted_csv: Text | None = None,
+    qualify_claims: bool = False,
+) -> dict[str, Any]:
+    """Recheck and correct recognized PaperGraph draft fields using the peer_review_article
+    inputs. Return original and revised LaTeX, a unified diff, edits and both reviews.
+    Keep qualify_claims false unless the author wants cautious rewrites of supported
+    discussion sentences. Inspect remaining findings. No file writes or TeX execution.
+    """
+    return await asyncio.to_thread(
+        revise, latex, review, analysis, references, article, accepted_csv, qualify_claims
+    )
+
+
+@local_tool
+async def prepare_submission_package(
+    latex: Text,
+    references: Text,
+    article: Article,
+    review: screening.Review,
+    analysis: Analysis,
+    submission: Submission,
+    accepted_csv: Text | None = None,
+) -> dict[str, Any]:
+    """Prepare a journal manuscript, cover letter, figure sources and author checks offline.
+    Use a PaperGraph draft, the current bibliography and the original analysis inputs.
+    Choose plos_one or supply a custom journal profile. Use author-provided statements only.
+    No TeX execution, file writes or submission. Always inspect blockers and author tasks.
+    """
+    return await asyncio.to_thread(
+        prepare, latex, references, article, review, analysis, submission, accepted_csv
+    )
 
 
 @online_tool
@@ -551,6 +684,24 @@ async def pdf_task(function, *args):
         raise ToolError(str(exc)) from None
     except OSError:
         raise ToolError("Could not open the local PDF folder or start Poppler.") from None
+
+
+@server.tool(annotations=local)
+async def extract_study_data(
+    pdfs: PDFs,
+    review: screening.Review | None = None,
+    outcomes: Outcomes | None = None,
+    checked_csv: Text | None = None,
+) -> dict[str, Any]:
+    """Extract candidate sample sizes, methods, results and statistics from up to five PDFs.
+    Map each paper ID to a local PDF name or session handle. Use local: labels for unknown IDs.
+    Optionally pass review with dataset, criteria and agreed decisions to restrict to included IDs.
+    Outcomes filter results and statistics by phrases in the same sentence.
+    Check each excerpt on its PDF page. Only mark rows accepted on explicit human review.
+    Pass the complete edited CSV as checked_csv to export accepted_csv. No pooling.
+    """
+    request = Request(pdfs=pdfs, review=review, outcomes=outcomes or [])
+    return await pdf_task(extract, request, checked_csv)
 
 
 @server.tool(annotations=local)

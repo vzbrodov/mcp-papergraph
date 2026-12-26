@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+<title id="title">Funnel plot · Nightly cooling difference</title>
+<desc id="desc">12 studies. Smaller standard errors appear at the top. Fixed-effect reference -0.31486 with approximate 95% limits.</desc>
+<rect width="1200" height="700" fill="white"/>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="32" y="43" font-size="26" fill="#182e40" text-anchor="start" font-weight="700">Funnel plot · Nightly cooling difference</text>
+<text x="1168" y="42" font-size="16" fill="#00786e" text-anchor="end" font-weight="700">12 studies</text>
+<text x="32" y="75" font-size="16" fill="#486075" text-anchor="start" font-weight="400">Additive estimate · Summer · Random effects (Paule–Mandel)</text>
+<line x1="32" y1="94" x2="1168" y2="94" stroke="#d4e1e5" stroke-dasharray="none"/>
+<text x="105" y="124" font-size="14" fill="#486075" text-anchor="start" font-weight="700">Standard error</text>
+<text x="765" y="124" font-size="14" fill="#486075" text-anchor="end" font-weight="400">Fixed-effect center -0.31486</text>
+<polygon points="435.0,146 126.58878504672896,558 743.411214953271,558" fill="#e6f5f1"/>
+<line x1="105" y1="146.0" x2="765" y2="146.0" stroke="#d4e1e5" stroke-dasharray="none"/>
+<text x="91" y="151.0" font-size="13" fill="#486075" text-anchor="end" font-weight="400">0</text>
+<line x1="105" y1="228.39999999999998" x2="765" y2="228.39999999999998" stroke="#d4e1e5" stroke-dasharray="none"/>
+<text x="91" y="233.39999999999998" font-size="13" fill="#486075" text-anchor="end" font-weight="400">0.08</text>
+<line x1="105" y1="310.79999999999995" x2="765" y2="310.79999999999995" stroke="#d4e1e5" stroke-dasharray="none"/>
+<text x="91" y="315.79999999999995" font-size="13" fill="#486075" text-anchor="end" font-weight="400">0.16</text>
+<line x1="105" y1="393.20000000000005" x2="765" y2="393.20000000000005" stroke="#d4e1e5" stroke-dasharray="none"/>
+<text x="91" y="398.20000000000005" font-size="13" fill="#486075" text-anchor="end" font-weight="400">0.24</text>
+<line x1="105" y1="475.59999999999997" x2="765" y2="475.59999999999997" stroke="#d4e1e5" stroke-dasharray="none"/>
+<text x="91" y="480.59999999999997" font-size="13" fill="#486075" text-anchor="end" font-weight="400">0.32</text>
+<line x1="105" y1="558.0" x2="765" y2="558.0" stroke="#d4e1e5" stroke-dasharray="none"/>
+<text x="91" y="563.0" font-size="13" fill="#486075" text-anchor="end" font-weight="400">0.4</text>
+<line x1="105.0" y1="146" x2="105.0" y2="558" stroke="#d4e1e5" stroke-dasharray="none"/>
+<text x="105.0" y="582" font-size="13" fill="#486075" text-anchor="middle" font-weight="400">-1.154</text>
+<line x1="270.0" y1="146" x2="270.0" y2="558" stroke="#d4e1e5" stroke-dasharray="none"/>
+<text x="270.0" y="582" font-size="13" fill="#486075" text-anchor="middle" font-weight="400">-0.7343</text>
+<line x1="435.0" y1="146" x2="435.0" y2="558" stroke="#486075" stroke-dasharray="5 4"/>
+<text x="435.0" y="582" font-size="13" fill="#486075" text-anchor="middle" font-weight="400">-0.3149</text>
+<line x1="600.0" y1="146" x2="600.0" y2="558" stroke="#d4e1e5" stroke-dasharray="none"/>
+<text x="600.0" y="582" font-size="13" fill="#486075" text-anchor="middle" font-weight="400">0.1046</text>
+<line x1="765.0" y1="146" x2="765.0" y2="558" stroke="#d4e1e5" stroke-dasharray="none"/>
+<text x="765.0" y="582" font-size="13" fill="#486075" text-anchor="middle" font-weight="400">0.524</text>
+<line x1="435.0" y1="146" x2="126.58878504672896" y2="558" stroke="#00786e" stroke-dasharray="6 4"/>
+<line x1="435.0" y1="146" x2="743.411214953271" y2="558" stroke="#00786e" stroke-dasharray="6 4"/>
+<text x="435.0" y="615" font-size="15" fill="#182e40" text-anchor="middle" font-weight="700">Study estimate (K)</text>
+<text x="817" y="124" font-size="14" fill="#486075" text-anchor="start" font-weight="700">Study</text>
+<text x="1080" y="124" font-size="14" fill="#486075" text-anchor="end" font-weight="700">Estimate</text>
+<text x="1168" y="124" font-size="14" fill="#486075" text-anchor="end" font-weight="700">SE</text>
+<line x1="817" y1="135" x2="1168" y2="135" stroke="#d4e1e5" stroke-dasharray="none"/>
+<circle cx="484.1180333732967" cy="228.39999999999998" r="12" fill="#00786e" fill-opacity="0.9" stroke="white" stroke-width="1.5"><title>Ash Ridge · -0.19 · SE 0.08</title></circle>
+<text x="484.1180333732967" y="232.39999999999998" font-size="11" fill="white" text-anchor="middle" font-weight="700">1</text>
+<text x="817" y="160" font-size="13" fill="#00786e" text-anchor="start" font-weight="700">1</text>
+<text x="847" y="160" font-size="14" fill="#182e40" text-anchor="start" font-weight="400">Ash Ridge</text>
+<text x="1080" y="160" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">-0.19</text>
+<text x="1168" y="160" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">0.08</text>
+<circle cx="417.24192371564936" cy="249.0" r="12" fill="#00786e" fill-opacity="0.9" stroke="white" stroke-width="1.5"><title>Birch Cove · -0.36 · SE 0.1</title></circle>
+<text x="417.24192371564936" y="253.0" font-size="11" fill="white" text-anchor="middle" font-weight="700">2</text>
+<text x="817" y="195" font-size="13" fill="#00786e" text-anchor="start" font-weight="700">2</text>
+<text x="847" y="195" font-size="14" fill="#182e40" text-anchor="start" font-weight="400">Birch Cove</text>
+<text x="1080" y="195" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">-0.36</text>
+<text x="1168" y="195" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">0.1</text>
+<circle cx="527.390810210598" cy="269.6" r="12" fill="#00786e" fill-opacity="0.9" stroke="white" stroke-width="1.5"><title>Clay Basin · -0.08 · SE 0.12</title></circle>
+<text x="527.390810210598" y="273.6" font-size="11" fill="white" text-anchor="middle" font-weight="700">3</text>
+<text x="817" y="230" font-size="13" fill="#00786e" text-anchor="start" font-weight="700">3</text>
+<text x="847" y="230" font-size="14" fill="#182e40" text-anchor="start" font-weight="400">Clay Basin</text>
+<text x="1080" y="230" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">-0.08</text>
+<text x="1168" y="230" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">0.12</text>
+<circle cx="448.71303414277753" cy="290.20000000000005" r="12" fill="#00786e" fill-opacity="0.9" stroke="white" stroke-width="1.5"><title>Drift Lake · -0.28 · SE 0.14</title></circle>
+<text x="448.71303414277753" y="294.20000000000005" font-size="11" fill="white" text-anchor="middle" font-weight="700">4</text>
+<text x="817" y="265" font-size="13" fill="#00786e" text-anchor="start" font-weight="700">4</text>
+<text x="847" y="265" font-size="14" fill="#182e40" text-anchor="start" font-weight="400">Drift Lake</text>
+<text x="1080" y="265" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">-0.28</text>
+<text x="1168" y="265" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">0.14</text>
+<circle cx="346.4319252546109" cy="310.79999999999995" r="12" fill="#00786e" fill-opacity="0.9" stroke="white" stroke-width="1.5"><title>Elm Station · -0.54 · SE 0.16</title></circle>
+<text x="346.4319252546109" y="314.79999999999995" font-size="11" fill="white" text-anchor="middle" font-weight="700">5</text>
+<text x="817" y="300" font-size="13" fill="#00786e" text-anchor="start" font-weight="700">5</text>
+<text x="847" y="300" font-size="14" fill="#182e40" text-anchor="start" font-weight="400">Elm Station</text>
+<text x="1080" y="300" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">-0.54</text>
+<text x="1168" y="300" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">0.16</text>
+<circle cx="476.2502557665147" cy="331.4" r="12" fill="#00786e" fill-opacity="0.9" stroke="white" stroke-width="1.5"><title>Fox Creek · -0.21 · SE 0.18</title></circle>
+<text x="476.2502557665147" y="335.4" font-size="11" fill="white" text-anchor="middle" font-weight="700">6</text>
+<text x="817" y="335" font-size="13" fill="#00786e" text-anchor="start" font-weight="700">6</text>
+<text x="847" y="335" font-size="14" fill="#182e40" text-anchor="start" font-weight="400">Fox Creek</text>
+<text x="1080" y="335" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">-0.21</text>
+<text x="1168" y="335" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">0.18</text>
+<circle cx="267.7541491867904" cy="352.0" r="12" fill="#00786e" fill-opacity="0.9" stroke="white" stroke-width="1.5"><title>Grove Plain · -0.74 · SE 0.2</title></circle>
+<text x="267.7541491867904" y="356.0" font-size="11" fill="white" text-anchor="middle" font-weight="700">7</text>
+<text x="817" y="370" font-size="13" fill="#00786e" text-anchor="start" font-weight="700">7</text>
+<text x="847" y="370" font-size="14" fill="#182e40" text-anchor="start" font-weight="400">Grove Plain</text>
+<text x="1080" y="370" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">-0.74</text>
+<text x="1168" y="370" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">0.2</text>
+<circle cx="381.8369244851301" cy="372.59999999999997" r="12" fill="#00786e" fill-opacity="0.9" stroke="white" stroke-width="1.5"><title>Heron Island · -0.45 · SE 0.22</title></circle>
+<text x="381.8369244851301" y="376.59999999999997" font-size="11" fill="white" text-anchor="middle" font-weight="700">8</text>
+<text x="817" y="405" font-size="13" fill="#00786e" text-anchor="start" font-weight="700">8</text>
+<text x="847" y="405" font-size="14" fill="#182e40" text-anchor="start" font-weight="400">Heron Island</text>
+<text x="1080" y="405" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">-0.45</text>
+<text x="1168" y="405" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">0.22</text>
+<circle cx="287.42359320374555" cy="413.8" r="12" fill="#00786e" fill-opacity="0.9" stroke="white" stroke-width="1.5"><title>Iris Point · -0.69 · SE 0.26</title></circle>
+<text x="287.42359320374555" y="417.8" font-size="11" fill="white" text-anchor="middle" font-weight="700">9</text>
+<text x="817" y="440" font-size="13" fill="#00786e" text-anchor="start" font-weight="700">9</text>
+<text x="847" y="440" font-size="14" fill="#182e40" text-anchor="start" font-weight="400">Iris Point</text>
+<text x="1080" y="440" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">-0.69</text>
+<text x="1168" y="440" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">0.26</text>
+<circle cx="429.0435901258224" cy="434.40000000000003" r="12" fill="#00786e" fill-opacity="0.9" stroke="white" stroke-width="1.5"><title>Juniper Hill · -0.33 · SE 0.28</title></circle>
+<text x="429.0435901258224" y="438.40000000000003" font-size="11" fill="white" text-anchor="middle" font-weight="700">10</text>
+<text x="817" y="475" font-size="13" fill="#00786e" text-anchor="start" font-weight="700">10</text>
+<text x="847" y="475" font-size="14" fill="#182e40" text-anchor="start" font-weight="400">Juniper Hill</text>
+<text x="1080" y="475" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">-0.33</text>
+<text x="1168" y="475" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">0.28</text>
+<circle cx="193.01026192236094" cy="475.59999999999997" r="12" fill="#00786e" fill-opacity="0.9" stroke="white" stroke-width="1.5"><title>Kestrel Marsh · -0.93 · SE 0.32</title></circle>
+<text x="193.01026192236094" y="479.59999999999997" font-size="11" fill="white" text-anchor="middle" font-weight="700">11</text>
+<text x="817" y="510" font-size="13" fill="#00786e" text-anchor="start" font-weight="700">11</text>
+<text x="847" y="510" font-size="14" fill="#182e40" text-anchor="start" font-weight="400">Kestrel Marsh</text>
+<text x="1080" y="510" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">-0.93</text>
+<text x="1168" y="510" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">0.32</text>
+<circle cx="314.9608148274827" cy="516.8" r="12" fill="#00786e" fill-opacity="0.9" stroke="white" stroke-width="1.5"><title>Larch Valley · -0.62 · SE 0.36</title></circle>
+<text x="314.9608148274827" y="520.8" font-size="11" fill="white" text-anchor="middle" font-weight="700">12</text>
+<text x="817" y="545" font-size="13" fill="#00786e" text-anchor="start" font-weight="700">12</text>
+<text x="847" y="545" font-size="14" fill="#182e40" text-anchor="start" font-weight="400">Larch Valley</text>
+<text x="1080" y="545" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">-0.62</text>
+<text x="1168" y="545" font-size="14" fill="#182e40" text-anchor="end" font-weight="400">0.36</text>
+<line x1="32" y1="632" x2="1168" y2="632" stroke="#d4e1e5" stroke-dasharray="none"/>
+<text x="32" y="658" font-size="14" fill="#486075" text-anchor="start" font-weight="400">Dashed limits show the fixed-effect estimate ± 1.96 standard errors.</text>
+<text x="32" y="681" font-size="14" fill="#486075" text-anchor="start" font-weight="400">Asymmetry alone cannot establish or rule out publication bias.</text>
+<text x="1168" y="658" font-size="15" fill="#182e40" text-anchor="end" font-weight="700">Egger test · two-sided p = 0.01496</text>
+</g></svg>

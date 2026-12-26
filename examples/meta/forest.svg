@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="587" viewBox="0 0 1200 587" role="img" aria-labelledby="title desc">
+<title id="title">Nightly cooling (K)</title><desc id="desc">Mean difference · Cloudy − Clear · Summer · Random effects (Paule–Mandel). Pooled estimate and 95% CI -0.489   [-0.780, -0.197]. Square area indicates weight.</desc>
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="32" y="43" fill="#182e40" font-size="26" text-anchor="start" font-weight="700">Nightly cooling (K)</text>
+<text x="1168" y="42" fill="#00786e" font-size="16" text-anchor="end" font-weight="700">6 studies</text>
+<text x="32" y="75" fill="#486075" font-size="16" text-anchor="start" font-weight="400">Mean difference · Cloudy − Clear · Summer · Random effects (Paule–Mandel)</text>
+<line x1="32" y1="94" x2="1168" y2="94" stroke="#d4e1e5" stroke-width="1"/>
+<text x="32" y="120" fill="#486075" font-size="14" text-anchor="start" font-weight="700">Study</text>
+<text x="550" y="120" fill="#486075" font-size="14" text-anchor="middle" font-weight="700">95% confidence interval</text>
+<text x="925" y="120" fill="#486075" font-size="14" text-anchor="end" font-weight="700">Weight</text>
+<text x="1168" y="120" fill="#486075" font-size="14" text-anchor="end" font-weight="700">Estimate [95% CI]</text>
+<line x1="32" y1="133" x2="1168" y2="133" stroke="#d4e1e5" stroke-width="1"/>
+<rect x="20" y="426" width="1160" height="50" fill="#e6f5f1"/>
+<line x1="305.0" y1="134" x2="305.0" y2="476" stroke="#d4e1e5" stroke-width="1"/>
+<text x="305.0" y="502" fill="#486075" font-size="13" text-anchor="middle" font-weight="400">-1.5</text>
+<line x1="403.0" y1="134" x2="403.0" y2="476" stroke="#d4e1e5" stroke-width="1"/>
+<text x="403.0" y="502" fill="#486075" font-size="13" text-anchor="middle" font-weight="400">-1</text>
+<line x1="501.0" y1="134" x2="501.0" y2="476" stroke="#d4e1e5" stroke-width="1"/>
+<text x="501.0" y="502" fill="#486075" font-size="13" text-anchor="middle" font-weight="400">-0.5</text>
+<line x1="599.0" y1="134" x2="599.0" y2="476" stroke="#486075" stroke-width="1.6"/>
+<text x="599.0" y="502" fill="#486075" font-size="13" text-anchor="middle" font-weight="400">0</text>
+<line x1="697.0" y1="134" x2="697.0" y2="476" stroke="#d4e1e5" stroke-width="1"/>
+<text x="697.0" y="502" fill="#486075" font-size="13" text-anchor="middle" font-weight="400">0.5</text>
+<line x1="795.0" y1="134" x2="795.0" y2="476" stroke="#d4e1e5" stroke-width="1"/>
+<text x="795.0" y="502" fill="#486075" font-size="13" text-anchor="middle" font-weight="400">1</text>
+<text x="32" y="163" fill="#182e40" font-size="16" text-anchor="start" font-weight="400">Alder Valley</text>
+<text x="925" y="163" fill="#486075" font-size="15" text-anchor="end" font-weight="400">17.2%</text>
+<text x="1168" y="163" fill="#182e40" font-size="14" text-anchor="end" font-weight="400" textLength="218" lengthAdjust="spacingAndGlyphs">-0.500 [-0.910, -0.090]</text>
+<line x1="420.62314323556154" y1="158" x2="581.3768567644385" y2="158" stroke="#00786e" stroke-width="2"/>
+<line x1="420.62314323556154" y1="153" x2="420.62314323556154" y2="163" stroke="#00786e" stroke-width="1.5"/>
+<line x1="581.3768567644385" y1="153" x2="581.3768567644385" y2="163" stroke="#00786e" stroke-width="1.5"/>
+<rect x="491.41980240578914" y="148.4198024057891" width="19.160395188421766" height="19.160395188421766" fill="#00786e"/>
+<text x="32" y="211" fill="#182e40" font-size="16" text-anchor="start" font-weight="400">Beacon Hill</text>
+<text x="925" y="211" fill="#486075" font-size="15" text-anchor="end" font-weight="400">12.1%</text>
+<text x="1168" y="211" fill="#182e40" font-size="14" text-anchor="end" font-weight="400">-0.200 [-0.813, 0.413]</text>
+<line x1="439.58201877701515" y1="206" x2="680.0179812229848" y2="206" stroke="#00786e" stroke-width="2"/>
+<line x1="439.58201877701515" y1="201" x2="439.58201877701515" y2="211" stroke="#00786e" stroke-width="1.5"/>
+<line x1="680.0179812229848" y1="201" x2="680.0179812229848" y2="211" stroke="#00786e" stroke-width="1.5"/>
+<rect x="551.7684179750352" y="197.96841797503518" width="16.06316404992965" height="16.06316404992965" fill="#00786e"/>
+<text x="32" y="259" fill="#182e40" font-size="16" text-anchor="start" font-weight="400">Cedar Point</text>
+<text x="925" y="259" fill="#486075" font-size="15" text-anchor="end" font-weight="400">20.7%</text>
+<text x="1168" y="259" fill="#182e40" font-size="14" text-anchor="end" font-weight="400" textLength="218" lengthAdjust="spacingAndGlyphs">-0.800 [-1.093, -0.507]</text>
+<line x1="384.8078566679093" y1="254" x2="499.5921433320906" y2="254" stroke="#00786e" stroke-width="2"/>
+<line x1="384.8078566679093" y1="249" x2="384.8078566679093" y2="259" stroke="#00786e" stroke-width="1.5"/>
+<line x1="499.5921433320906" y1="249" x2="499.5921433320906" y2="259" stroke="#00786e" stroke-width="1.5"/>
+<rect x="431.69999999999993" y="243.5" width="21.0" height="21.0" fill="#00786e"/>
+<text x="32" y="307" fill="#182e40" font-size="16" text-anchor="start" font-weight="400">Dune Station</text>
+<text x="925" y="307" fill="#486075" font-size="15" text-anchor="end" font-weight="400">19.3%</text>
+<text x="1168" y="307" fill="#182e40" font-size="14" text-anchor="end" font-weight="400">-0.300 [-0.642, 0.042]</text>
+<line x1="473.19001938423474" y1="302" x2="607.2099806157653" y2="302" stroke="#00786e" stroke-width="2"/>
+<line x1="473.19001938423474" y1="297" x2="473.19001938423474" y2="307" stroke="#00786e" stroke-width="1.5"/>
+<line x1="607.2099806157653" y1="297" x2="607.2099806157653" y2="307" stroke="#00786e" stroke-width="1.5"/>
+<rect x="530.0777844280734" y="291.87778442807337" width="20.244431143853213" height="20.244431143853213" fill="#00786e"/>
+<text x="32" y="355" fill="#182e40" font-size="16" text-anchor="start" font-weight="400">East Marsh</text>
+<text x="925" y="355" fill="#486075" font-size="15" text-anchor="end" font-weight="400">18.5%</text>
+<text x="1168" y="355" fill="#182e40" font-size="14" text-anchor="end" font-weight="400" textLength="218" lengthAdjust="spacingAndGlyphs">-0.900 [-1.266, -0.534]</text>
+<line x1="350.937198104307" y1="350" x2="494.262801895693" y2="350" stroke="#00786e" stroke-width="2"/>
+<line x1="350.937198104307" y1="345" x2="350.937198104307" y2="355" stroke="#00786e" stroke-width="1.5"/>
+<line x1="494.262801895693" y1="345" x2="494.262801895693" y2="355" stroke="#00786e" stroke-width="1.5"/>
+<rect x="412.6653046966971" y="340.06530469669707" width="19.869390606605823" height="19.869390606605823" fill="#00786e"/>
+<text x="32" y="403" fill="#182e40" font-size="16" text-anchor="start" font-weight="400">Fir Lake</text>
+<text x="925" y="403" fill="#486075" font-size="15" text-anchor="end" font-weight="400">12.1%</text>
+<text x="1168" y="403" fill="#182e40" font-size="14" text-anchor="end" font-weight="400">0.100 [-0.513, 0.713]</text>
+<line x1="498.40908691033655" y1="398" x2="738.7909130896635" y2="398" stroke="#00786e" stroke-width="2"/>
+<line x1="498.40908691033655" y1="393" x2="498.40908691033655" y2="403" stroke="#00786e" stroke-width="1.5"/>
+<line x1="738.7909130896635" y1="393" x2="738.7909130896635" y2="403" stroke="#00786e" stroke-width="1.5"/>
+<rect x="610.5674461113515" y="389.9674461113515" width="16.065107777297083" height="16.065107777297083" fill="#00786e"/>
+<text x="32" y="457" fill="#182e40" font-size="17" text-anchor="start" font-weight="700">Pooled estimate</text>
+<text x="1168" y="456" fill="#182e40" font-size="14" text-anchor="end" font-weight="700" textLength="218" lengthAdjust="spacingAndGlyphs">-0.489 [-0.780, -0.197]</text>
+<polygon points="446.11746029869056,451 503.21059746342087,439 560.3037346281511,451 503.21059746342087,463" fill="#182e40"/>
+<text x="32" y="540" fill="#182e40" font-size="15" text-anchor="start" font-weight="700">Q(5) = 13.98 · I² = 64.2% · τ² = 0.08431</text>
+<text x="1168" y="540" fill="#486075" font-size="14" text-anchor="end" font-weight="400">Square area represents study weight. The diamond shows the pooled 95% CI.</text>
+<text x="32" y="566" fill="#486075" font-size="13" text-anchor="start" font-weight="400">Normal 95% intervals.</text>
+</g></svg>

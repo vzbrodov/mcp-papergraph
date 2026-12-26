@@ -210,19 +210,26 @@ def hints(group: list[Record], rules: Criteria) -> dict:
     return {"missing_terms": missing, "exclusion_terms": found, "flags": flags}
 
 
+def normalize_decisions(ids, decisions):
+    choices = {}
+    for key, decision in decisions.items():
+        normalized = canonical(key)
+        if normalized not in ids or normalized in choices:
+            raise ValueError("Each decision must refer to a different ID in this dataset.")
+        if decision.duplicate_of:
+            decision = decision.model_copy(
+                update={"duplicate_of": canonical(decision.duplicate_of)}
+            )
+        choices[normalized] = decision
+    return choices
+
+
 def group_records(records, decisions):
     groups = defaultdict(list)
     for record in records:
         groups[canonical(record.paper_id)].append(record)
-    choices = {}
-    for key, decision in decisions.items():
-        normalized = canonical(key)
-        if normalized not in groups or normalized in choices:
-            raise ValueError("Each decision must refer to a different ID in this dataset.")
-        choices[normalized] = decision
-    aliases = {
-        key: canonical(d.duplicate_of) for key, d in choices.items() if d.action == "duplicate"
-    }
+    choices = normalize_decisions(groups, decisions)
+    aliases = {key: d.duplicate_of for key, d in choices.items() if d.action == "duplicate"}
     for key, target in aliases.items():
         if target not in groups or target in aliases:
             raise ValueError(
@@ -293,6 +300,10 @@ def selection_csv(records, by_id, aliases, choices):
     return stream.getvalue()
 
 
+def edited_fields(row):
+    return {k: row[k].strip().removeprefix("'") for k in EDIT_COLUMNS if row[k].strip()}
+
+
 def read_decisions(dataset: Dataset, text: str) -> dict[str, Decision]:
     """Accept a complete, possibly sorted table from this batch only."""
     reader = csv.DictReader(io.StringIO(text.removeprefix("\ufeff")), strict=True)
@@ -316,7 +327,7 @@ def read_decisions(dataset: Dataset, text: str) -> dict[str, Decision]:
                     "The CSV does not match the original records. Check row numbers and source fields."
                 )
             key = canonical(dataset.records[int(number) - 1].paper_id)
-            data = {k: row[k].strip().removeprefix("'") for k in EDIT_COLUMNS if row[k].strip()}
+            data = edited_fields(row)
             if number != first[key]:
                 if data != {"action": "duplicate", "duplicate_of": key, "reason": "Same ID"}:
                     raise ValueError(f"Leave automatic duplicate row {number} unchanged.")

@@ -1,0 +1,16 @@
+{
+  "outcome": "Nightly cooling",
+  "unit": "K",
+  "measure": "mean_difference",
+  "model": "random",
+  "groups": ["Cloudy", "Clear"],
+  "timepoint": "Summer",
+  "studies": [
+    {"study_id": "Alder Valley", "first": {"n": 36, "mean": 2.7, "sd": 1.0}, "second": {"n": 40, "mean": 3.2, "sd": 0.8}},
+    {"study_id": "Beacon Hill", "first": {"n": 25, "mean": 2.9, "sd": 1.2}, "second": {"n": 30, "mean": 3.1, "sd": 1.1}},
+    {"study_id": "Cedar Point", "first": {"n": 80, "mean": 2.3, "sd": 0.9}, "second": {"n": 82, "mean": 3.1, "sd": 1.0}},
+    {"study_id": "Dune Station", "first": {"n": 44, "mean": 3.0, "sd": 0.8}, "second": {"n": 51, "mean": 3.3, "sd": 0.9}},
+    {"study_id": "East Marsh", "first": {"n": 55, "mean": 2.5, "sd": 1.1}, "second": {"n": 50, "mean": 3.4, "sd": 0.8}},
+    {"study_id": "Fir Lake", "first": {"n": 29, "mean": 3.1, "sd": 1.4}, "second": {"n": 33, "mean": 3.0, "sd": 1.0}}
+  ]
+}

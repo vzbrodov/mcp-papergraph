@@ -1,0 +1,4 @@
+paper_id,title,a_action,a_duplicate_of,a_reason,a_study_id,b_action,b_duplicate_of,b_reason,b_study_id,action,duplicate_of,reason,study_id
+local:followup,Cloud cover at North Ridge in winter,include,,,North Ridge,include,,,Winter,include,,,North Ridge
+local:model,Cloud cover in a simulation,exclude_screening,,Simulation only,,exclude_screening,,No observations,,exclude_screening,,Simulation only,
+local:lake,Cloud cover near a lake,exclude_full_text,,No field measurements,,include,,,Lake,exclude_full_text,,No field measurements,

@@ -1,0 +1,120 @@
+{
+  "dataset": {
+    "records": [
+      {
+        "source": "Example field index",
+        "paper_id": "local:AlderValley",
+        "bib_key": "AlderValley",
+        "title": "Summer cloud cover and overnight cooling at Alder Valley",
+        "year": 2019
+      },
+      {
+        "source": "Example field index",
+        "paper_id": "local:BeaconHill",
+        "bib_key": "BeaconHill",
+        "title": "Summer cloud cover and overnight cooling at Beacon Hill",
+        "year": 2020
+      },
+      {
+        "source": "Example field index",
+        "paper_id": "local:CedarPoint",
+        "bib_key": "CedarPoint",
+        "title": "Summer cloud cover and overnight cooling at Cedar Point",
+        "year": 2021
+      },
+      {
+        "source": "Example field index",
+        "paper_id": "local:DuneStation",
+        "bib_key": "DuneStation",
+        "title": "Summer cloud cover and overnight cooling at Dune Station",
+        "year": 2022
+      },
+      {
+        "source": "Example field index",
+        "paper_id": "local:EastMarsh",
+        "bib_key": "EastMarsh",
+        "title": "Summer cloud cover and overnight cooling at East Marsh",
+        "year": 2023
+      },
+      {
+        "source": "Example field index",
+        "paper_id": "local:FirLake",
+        "bib_key": "FirLake",
+        "title": "Summer cloud cover and overnight cooling at Fir Lake",
+        "year": 2024
+      },
+      {
+        "source": "Example sky index",
+        "paper_id": "local:AlderValley",
+        "bib_key": "AlderValley",
+        "title": "Summer cloud cover and overnight cooling at Alder Valley",
+        "year": 2019
+      },
+      {
+        "source": "Example sky index",
+        "paper_id": "local:model",
+        "title": "Simulated cloud cover",
+        "year": 2022
+      },
+      {
+        "source": "Example sky index",
+        "paper_id": "local:missing",
+        "title": "Cloud cover in a mountain valley",
+        "year": 2022
+      },
+      {
+        "source": "Example sky index",
+        "paper_id": "local:winter",
+        "title": "Cloud cover and overnight cooling in winter",
+        "year": 2022
+      }
+    ]
+  },
+  "criteria": {
+    "include": [
+      "cloud cover"
+    ],
+    "exclude": [
+      "simulated"
+    ],
+    "from_year": 2019
+  },
+  "decisions": {
+    "local:AlderValley": {
+      "action": "include",
+      "study_id": "Alder Valley"
+    },
+    "local:BeaconHill": {
+      "action": "include",
+      "study_id": "Beacon Hill"
+    },
+    "local:CedarPoint": {
+      "action": "include",
+      "study_id": "Cedar Point"
+    },
+    "local:DuneStation": {
+      "action": "include",
+      "study_id": "Dune Station"
+    },
+    "local:EastMarsh": {
+      "action": "include",
+      "study_id": "East Marsh"
+    },
+    "local:FirLake": {
+      "action": "include",
+      "study_id": "Fir Lake"
+    },
+    "local:model": {
+      "action": "exclude_screening",
+      "reason": "Simulation only"
+    },
+    "local:missing": {
+      "action": "not_retrieved",
+      "reason": "No full text available"
+    },
+    "local:winter": {
+      "action": "exclude_full_text",
+      "reason": "Winter measurements only"
+    }
+  }
+}

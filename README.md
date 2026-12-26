@@ -10,6 +10,14 @@ computer. Search arXiv, OpenAlex, Crossref and NASA ADS.
 [search your Zotero library](#use-your-zotero-library).
 [Compare your idea with earlier work](#compare-an-idea-with-earlier-work),
 [screen papers for a systematic review](#screen-papers-for-a-systematic-review),
+[compare two reviewers’ decisions](#compare-two-independent-reviews),
+[extract study data from PDFs](#extract-study-data-from-pdfs),
+[run a meta-analysis](#run-a-meta-analysis),
+[check sensitivity and funnel asymmetry](#check-sensitivity-and-funnel-asymmetry),
+[draft a review article in LaTeX](#draft-a-review-article-in-latex),
+[review an edited article](#review-an-edited-article),
+[revise a reviewed article](#revise-a-reviewed-article),
+[prepare a journal package](#prepare-a-journal-package),
 [prepare a literature review](#prepare-a-literature-review) and
 [build a bibliography](#cite-several-papers-at-once) as you write.
 [Check a LaTeX project](#check-a-latex-project),
@@ -206,6 +214,14 @@ Upload both files and click **Recompile**. This example uses the
 | `check_novelty` | Compare a hypothesis and results with papers. Find questions to follow up. |
 | `search_review_records` | Save a batch of library records with duplicates and a search log. |
 | `systematic_review` | Check criteria offline. Record decisions and get a CSV table and flow diagram. |
+| `reconcile_reviews` | Compare two reviewers’ decisions offline and apply agreed resolutions. |
+| `extract_study_data` | Find sample sizes, methods, results and labelled statistics in PDFs. Review the evidence and export accepted rows. |
+| `meta_analysis` | Pool independent estimates offline. Get study weights, 95% intervals, heterogeneity statistics and an SVG forest plot. |
+| `meta_diagnostics` | Refit after omitting each study, draw a funnel plot and check for small-study effects. |
+| `draft_review_article` | Turn a completed review and a meta-analysis into an editable LaTeX draft with figures and references. |
+| `peer_review_article` | Recalculate results, flag possible overclaims and locate passages for PRISMA 2020 review. |
+| `revise_review_article` | Correct recognized discrepancies and return both versions, a patch and a repeat review. |
+| `prepare_submission_package` | Format a journal copy, prepare a cover letter and list remaining author checks. |
 | `literature_review` | Compare up to five papers by topic. Get passages, page numbers and LaTeX notes. |
 | `map_papers` | See which papers cite each other. Get a diagram for GitHub or Graphviz. |
 | `open_paper` | Open one paper by ID. Add a question to get passages, page links and LaTeX. |
@@ -410,6 +426,496 @@ for new reviews using library searches. Credit goes to Page et al.,
 the layout and shows pending decisions. It counts one report per retained ID.
 See [item 16a](https://pmc.ncbi.nlm.nih.gov/articles/PMC8005925/) for reporting
 guidance. Check the scope, counts and reasons before you publish.
+
+### Compare two independent reviews
+
+Give each reviewer a separate copy of the same **blank** screening CSV,
+the same criteria and access to the papers. Keep the completed tables
+separate until both reviewers have finished. PaperGraph compares the files
+you give it. It does not control access or verify who filled them in.
+
+Ask your MCP client to use `reconcile_reviews` with the original `dataset`
+or `bibtex`, the shared `criteria` and both tables as `reviewer_a` and
+`reviewer_b`. Each reviewer input can also be a map of decisions by ID.
+
+> Compare the two reviews. Show me where the decisions differ and which
+> papers still need a second opinion. Leave all disagreements open until
+> I give you the agreed decisions.
+
+In the terminal, try the [example folder](examples/screening).
+The existing `selection.csv` is reviewer A's table. The second reviewer
+used [reviewer-b.csv](examples/screening/reviewer-b.csv).
+
+```sh
+cd examples/screening
+uv run --no-sync papergraph-screen review.json --reviewers selection.csv reviewer-b.csv --format conflicts > conflicts.csv
+```
+
+The two tables replace any decisions in `review.json`. The example has
+nine records and eight unique IDs. Both reviewers agreed on five IDs.
+They disagreed on one study ID, one exclusion reason and whether to include
+the lake paper. The comparison counts each distinct ID once, before
+applying manual duplicate links.
+
+**Resolve the differences.** Edit only the last four columns of
+`conflicts.csv` (`action`, `duplicate_of`, `reason`, `study_id`).
+Keep every row. Leave all four cells empty for an unresolved conflict.
+For the example, use the [completed table](examples/screening/resolutions.csv).
+
+```sh
+uv run --no-sync papergraph-screen review.json --reviewers selection.csv reviewer-b.csv --resolutions resolutions.csv > agreed.md
+uv run --no-sync papergraph-screen review.json --reviewers selection.csv reviewer-b.csv --resolutions resolutions.csv --format input > agreed.json
+```
+
+The [report](examples/screening/comparison.md) shows both opinions on
+disputed papers, the resolutions and the updated flow. Save the original
+tables and the `--format json` result to keep the full decision history.
+`agreed.json` contains only the merged review for reuse with `papergraph-screen`.
+
+In MCP, pass the edited `comparison.conflicts_csv` back as `resolutions`
+with the same reviewer inputs. You can also give a map such as
+`{"local:lake": {"action": "exclude_full_text", "reason": "No field measurements"}}`.
+See `comparison.rows` for the original decisions and `comparison.decisions`
+for the merged map.
+
+An exact match requires the same action, reason, study ID and duplicate
+target. PaperGraph normalizes paper IDs before comparing them. A missing
+decision counts as incomplete. Fill it in on the original reviewer table.
+Incomplete and disputed IDs stay pending in the screening flow. Reviewers
+can also agree that a paper still needs retrieval or assessment, so the
+flow may show pending work even after all conflicts are resolved.
+
+### Extract study data from PDFs
+
+> Use extract_study_data on the included reports. Show sample sizes,
+> methods, mean nightly cooling and standard deviations with page numbers.
+> Keep the winter follow-up linked to the original study. Leave all rows
+> pending until I check the source pages.
+
+Map up to five paper IDs to PDF names from `list_pdfs` or handles from
+`open_paper` or `open_zotero_item`. The extraction runs offline.
+For a standalone batch, you can use local IDs.
+
+```json
+{"pdfs": {"local:north": "north.pdf", "local:followup": "winter.pdf"}}
+```
+
+To continue a review, also pass `review` with the original `dataset`,
+`criteria` and final `decisions` from the screening step. For two reviewers,
+use `comparison.decisions`. Only included IDs can be mapped. The tool skips
+reports with a retraction flag in that review. Check the PDF names yourself.
+PaperGraph cannot verify that each file belongs to the supplied ID.
+
+Each row links to a PDF page, a character offset and the source passage.
+Use `read_pdf` with the row's file, page and offset, or `view_pdf_page`
+to inspect the original layout. Several rows can come from one sentence.
+Check the groups, units, time points and overlapping populations before
+using any values. Reports with the same `study_id` may share observations.
+
+**Try the fictional example.** Start in the project folder with Poppler
+and pdfLaTeX installed. The three reports cover two studies.
+
+```sh
+mkdir -p dist/extraction
+for paper in examples/extraction/*.tex; do
+  pdflatex -no-shell-escape -halt-on-error -output-directory=dist/extraction "$paper"
+done
+export PAPERGRAPH_PDF_DIR="$PWD/dist/extraction"
+uv run --no-sync papergraph-extract examples/extraction/pdfs.json --review examples/screening/review.json --format csv > candidates.csv
+```
+
+Edit only the last five columns. Set `decision` to `accept`, `reject` or
+`pending`. Add `outcome`, `group`, `timepoint` and `note` as needed.
+Keep every row and preserve the source fields as text. In the
+[worked example](examples/extraction/checked.csv), the coastal paper
+reports 3 sites and 36 nights. The reviewer chose nights as the sampling
+unit. See the [report with page references](examples/extraction/report.md).
+
+```sh
+uv run --no-sync papergraph-extract examples/extraction/pdfs.json --review examples/screening/review.json --checked candidates.csv --format accepted > accepted.csv
+```
+
+Use the same PDF files, order and filters when importing decisions. The
+tool checks the evidence columns against a fresh extraction. If your PDF
+reader produces different text or offsets, review the new table. In MCP,
+pass the entire edited table as `checked_csv` and save `accepted_csv`.
+The default Markdown report and `--format json` retain all decisions.
+
+**Coverage.** English text patterns identify possible counts, methods,
+results and labelled values such as `mean = 3.2 K`, `SD = 0.8 K`, ratios,
+confidence intervals and p-value thresholds. Optional `outcomes` (up to
+eight phrases, or repeat `--outcome`) narrow results and statistics to
+sentences containing a phrase. A mention does not establish which value
+belongs to which outcome. Read adjacent sentences too.
+
+Per PDF, the tool shows up to 5 method passages, 6 sample sizes, 6 results
+and 20 statistics in reading order. It skips blocks over 600 characters
+and flags truncation. Check tables, scans, complex formulas and unlabelled
+values manually. Use the [meta-analysis tool](#run-a-meta-analysis) after checking the data.
+
+### Run a meta-analysis
+
+> Use meta_analysis with the settings and six fictional studies from
+> examples/meta/analysis.json. Compare cloudy nights with clear nights.
+> Show each study's weight, the pooled difference and the forest plot.
+
+The [example](examples/meta/analysis.json) compares two independent groups
+in each study. The difference is **cloudy minus clear**. A negative value
+means less cooling on cloudy nights. The [report](examples/meta/report.md)
+gives a pooled difference of −0.489 K with a 95% interval from −0.780
+to −0.197 K. All six datasets are fictional.
+
+![Forest plot for six fictional studies](examples/meta/forest.svg)
+
+```sh
+uv run --no-sync papergraph-meta examples/meta/analysis.json
+uv run --no-sync papergraph-meta examples/meta/analysis.json --format svg > forest.svg
+uv run --no-sync papergraph-meta examples/meta/analysis.json --format csv > estimates.csv
+```
+
+In MCP, pass the JSON object as `analysis`. Choose `model` explicitly
+(`fixed` or `random`). Use 2 to 100 independent studies with distinct
+`study_id` values, one outcome, one time point and one common scale.
+Choose a measure before looking at the results.
+
+| Measure | Fields for each study | Calculation |
+| --- | --- | --- |
+| `mean` | `n`, `mean`, `sd` | Study mean with variance SD²/n |
+| `mean_difference` | `first` and `second`, each with `n`, `mean`, `sd` | First mean minus second mean. The variances of independent means add. |
+| `estimate` | `estimate`, `se` | Precomputed additive estimate with variance SE² |
+
+For differences, include two names in `groups` in subtraction order.
+Use the independent-group formula only for independent samples. For
+paired or clustered observations, obtain an estimate and standard error
+that account for dependence before using `estimate`. Do not enter raw
+odds ratios or risk ratios on this additive scale.
+
+**Use reviewed CSV data.** Omit `studies` and pass the extraction tool's
+`accepted_csv` alongside `analysis`. In the terminal, save settings such
+as these in `plan.json` and run
+`uv run --no-sync papergraph-meta plan.json --accepted accepted.csv`.
+
+```json
+{
+  "outcome": "Nightly cooling",
+  "unit": "K",
+  "timepoint": "Summer",
+  "measure": "mean_difference",
+  "groups": ["Cloudy", "Clear"],
+  "model": "random"
+}
+```
+
+Each group needs one accepted sample size, mean and SD from the same
+report. Label all three with the outcome, time point, study ID and group.
+For a single mean use one group name or leave the group blank throughout.
+Both mean and SD must carry the specified unit. The importer uses exact
+outcome and time point labels and skips other statistics. It checks the
+CSV without reopening PDFs. Use `--format json` to trace the input rows
+and pages. Keep the original extraction for verification.
+
+The earlier [extraction example](examples/extraction/report.md) contains
+two seasons from North Ridge and an undated coastal sample. It cannot
+supply the independent two-group comparisons in this plan. PaperGraph
+rejects duplicate studies and mixed follow-ups. Check for shared samples
+across different IDs yourself.
+
+**Methods and limits.** Fixed-effect weights are 1/v, where v is the
+sampling variance. Random-effects weights are 1/(v + τ²). The
+[Paule–Mandel estimator](https://www.statsmodels.org/stable/_modules/statsmodels/stats/meta_analysis.html)
+sets τ² to zero when Q ≤ k − 1 and otherwise solves for a weighted residual
+sum of squares of k − 1. Both models report Cochran's Q with a chi-square
+tail probability, the conventional Q-based I² and the Paule–Mandel τ².
+Only the random-effects model uses τ² in its weights.
+
+All intervals use the normal approximation. They can be too narrow with
+few studies. Check whether pooling is meaningful before interpreting a
+summary. See the Cochrane Handbook on
+[effect measures](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-06)
+and [meta-analysis](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-10).
+
+### Check sensitivity and funnel asymmetry
+
+> Run meta_diagnostics on the same analysis and accepted CSV. Show which
+> omission changes the estimate most, whether the sign changes and how
+> heterogeneity changes. Plot the funnel and explain whether the Egger
+> test applies. Keep all studies in the main analysis.
+
+Use the same `analysis` object and optional `accepted_csv` as
+`meta_analysis`. In the terminal, add `--diagnostics` to `papergraph-meta`.
+These examples use fictional data.
+
+```sh
+uv run --no-sync papergraph-meta examples/meta/analysis.json --diagnostics
+uv run --no-sync papergraph-meta examples/meta/analysis.json --diagnostics --format csv > omissions.csv
+uv run --no-sync papergraph-meta examples/meta/twelve.json --diagnostics --format svg > funnel.svg
+uv run --no-sync papergraph-meta examples/meta/twelve.json --diagnostics --format json > diagnostics.json
+```
+
+**Leave one study out.** Each row gives the estimate after omitting the
+named study. PaperGraph recalculates weights, 95% intervals, I² and τ²
+using the original model. The change column subtracts the full estimate
+from the new one. With only two studies, the tool skips these refits.
+
+In the [six-study example](examples/meta/sensitivity.md), the estimate
+changes most when Fir Lake is omitted. All six estimates stay negative.
+Inspect the study's design and data before drawing conclusions about
+its influence. The tool never changes the original selection.
+
+**Funnel plot.** The [second example](examples/meta/twelve.json) has
+12 independent estimates. More precise studies appear at the top.
+The dashed limits show the fixed-effect center ± 1.96 times each standard
+error, even when the main analysis uses random effects. The limits assume
+a common effect. The JSON result includes the point data in `studies`.
+
+![Funnel plot of 12 fictional estimates](examples/meta/funnel.svg)
+
+**Egger's regression.** PaperGraph regresses the estimate divided by its
+standard error on inverse standard error. The two-sided t test of the
+intercept uses k − 2 degrees of freedom. See the
+[classical regression test in metafor](https://wviechtb.github.io/metafor/reference/regtest.html).
+The tool skips the test with fewer than 10 studies, similar standard
+errors or negligible residual variation. PaperGraph uses a maximum to
+minimum SE ratio below 1.10 as a practical check for similar precision.
+This cutoff is a software choice. Check the spread visually too.
+
+In the [12-study report](examples/meta/diagnostics.md), the two-sided
+p-value is about 0.015. The estimates vary with precision. Possible
+explanations include differences in study design, genuine heterogeneity,
+chance and selective reporting. Some effect measures are correlated with
+their own standard errors. Inspect protocols, registrations and missing
+outcomes before judging publication bias. A symmetric plot or a large
+p-value cannot rule it out. See the
+[Cochrane Handbook on missing evidence](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-13).
+
+### Draft a review article in LaTeX
+
+> Use draft_review_article with my completed review, analysis and BibTeX.
+> Keep my objective and discussion. Show which report supplied each
+> estimate and list the details I still need to verify.
+
+The [example article](examples/article/main.tex) uses six fictional
+studies. Run this command from the repository to reproduce it in a new
+directory.
+
+```sh
+uv run --no-sync papergraph-article examples/article/article.json \
+  examples/article/review.json examples/meta/analysis.json \
+  --bibtex examples/article/sources.bib --output my-article --pdf
+```
+
+Omit `--pdf` to generate sources without installing TeX. The command
+writes `main.tex`, [references.bib](examples/article/references.bib) and
+`manifest.json`. The manifest records screening counts, study-to-report
+links, citation keys, numerical results and warnings. Choose a new folder
+on each run to preserve edits. The MCP tool returns the same information
+and both source files as text. Only the CLI can run TeX.
+
+| Input | What to supply |
+| --- | --- |
+| [article](examples/article/article.json) | Give a title and objective. Optionally include an array of authors, background, discussion and a `report_ids` mapping. Use plain text. Set `fictional` to true for demonstrations. |
+| [review](examples/article/review.json) | Include the dataset, criteria and final decisions. Resolve pending records and any retraction flags on included reports first. |
+| [analysis](examples/meta/analysis.json) | Use the same inputs as `meta_analysis`. Each study ID must match an included study in the review. |
+| `accepted_csv` or `--accepted` | To use accepted extraction rows, omit `studies` from the analysis. Citations in the study table include the source PDF pages. |
+| `bibtex` or `--bibtex` | Optional [source metadata](examples/article/sources.bib). PaperGraph matches entries by record ID or bibliography key and rebuilds references from literal fields. Check author names, titles, years and formatting. |
+
+If several reports describe one study, supply the retained report ID in
+`article.report_ids`, for example `{"Fir Lake": "local:FirLake"}`. A CSV
+already identifies the report. Any explicit choice must agree with it.
+The draft cites additional eligible reports separately. Explain why they
+did not supply a separate estimate.
+
+PaperGraph recalculates the model and diagnostics and writes an English
+draft with the recorded methods, study inputs, weights, results and
+limitations. The selection diagram, forest plot and funnel plot use
+editable TikZ in the same file. The optional PDF build runs pdfLaTeX,
+BibTeX and two more pdfLaTeX passes. Install a TeX distribution with
+TikZ, booktabs, longtable, caption, fancyhdr, titlesec and hyperref.
+For text outside pdfLaTeX's character set, compile the sources separately
+with a Unicode engine and fonts that cover the text.
+
+The example lacks a dated search log. The draft flags this gap.
+Verify the search strategy, study independence, risk of bias, source
+values and conclusions before submission. Add protocol details, funding
+and disclosures as applicable. A selection diagram alone cannot establish
+complete PRISMA reporting.
+
+### Review an edited article
+
+> Check my edited article against the screening decisions and original
+> analysis. Show the lines where the numbers disagree, flag conclusions
+> that need closer reading and map the draft to PRISMA 2020.
+
+Run the offline review on the [fictional draft](examples/article/main.tex)
+to reproduce the [review report](examples/article/peer-review.md).
+
+```sh
+uv run --no-sync papergraph-peer-review examples/article/main.tex \
+  examples/article/review.json examples/meta/analysis.json \
+  --article examples/article/article.json \
+  --references examples/article/references.bib
+```
+
+The MCP tool accepts `latex` and optional `references` as the **current**
+manuscript and bibliography text. Supply the original `review` and
+`analysis` objects. Include `article` for report choices and fictional
+data labels. For extracted data, use the same `accepted_csv` or
+`--accepted` file as for drafting. The tool never runs TeX, opens
+included files or sends manuscript content to online libraries.
+
+PaperGraph reruns the original model from the inputs. It checks the
+reported counts, pooled estimate, interval, heterogeneity and available
+diagnostics. It compares numbers at their printed precision and checks
+the order of groups, study links and citations. Source changes to the
+generated tables and TikZ plots need inspection because a formatting
+change can also trigger a difference.
+
+| Finding | How to use it |
+| --- | --- |
+| `fix` | Resolve a conflict with the supplied inputs, an unfinished selection decision or a broken citation. |
+| `review` | Inspect the highlighted passage or source. Language about causation, equivalence, significance or publication bias can require context. |
+| `unchecked` | Check an unrecognized statement, missing input or external file by hand. |
+
+Use `--format json` to obtain individual observed and expected values,
+source line numbers and the refit. With `--fail-on-fix`, the CLI prints
+the report and exits with status 2 when fixes remain.
+
+The [PRISMA 2020 checklist](https://www.prisma-statement.org/prisma-2020-checklist)
+map uses English text patterns to suggest a location for each item and
+sub-item. Review all 42 rows, including applicability and the separate
+abstract checklist. An empty location can mean that wording changed.
+The checks target single-file English PaperGraph drafts. They cannot
+establish reporting compliance, validate the original measurements or
+replace an independent methodological review. For source-level evidence,
+also [check the claims in the draft](#check-the-claims-in-a-draft).
+
+### Revise a reviewed article
+
+> Recalculate the results and correct the reported numbers in my
+> PaperGraph draft. Preserve my discussion. Show every edit and list
+> the findings that still need a decision.
+
+Use the same inputs as `peer_review_article`. The tool reviews the
+current source again, so an earlier report or line number cannot apply a
+stale change. The CLI writes to a **new directory**. Try this with the
+[fictional manuscript containing deliberate errors](examples/article/with-errors.tex).
+
+```sh
+uv run --no-sync papergraph-peer-review examples/article/with-errors.tex \
+  examples/article/review.json examples/meta/analysis.json \
+  --article examples/article/article.json \
+  --references examples/article/references.bib --revise revision-1
+```
+
+The default run corrects four fields in this example. It restores the
+record count, the order of the two groups, the sign of the pooled estimate
+and one study weight. It preserves the discussion. For the
+[six-edit example](examples/article/changes.md), use a fresh directory
+and add `--qualify-claims` or set `qualify_claims` to true in MCP.
+This opt-in mode can also qualify a few exact English discussion sentences
+about causation, equivalence, significance when the interval includes zero
+and publication bias when the analysis skipped Egger's test. Read each
+replacement in context.
+
+| File | Contents |
+| --- | --- |
+| `original.tex`, `main.tex` | Original and revised source. The input file stays intact. |
+| `references.bib` | Unmodified bibliography when supplied. |
+| `changes.md`, `changes.patch` | Before and after text with original line and column numbers, plus a unified diff. |
+| `before.md`, `after.md` | Independent runs of the same checks on both versions. |
+| `revision.json` | Status, changes, both structured reports and any reasons for withholding edits. |
+
+MCP returns both sources and the patch under `files`, with `changes`,
+`markdown`, `before` and `after` in the result. No TeX is executed.
+With `--revise`, `--fail-on-fix` checks the **repeat** review.
+
+Automatic edits target recognizable PaperGraph paragraphs and study rows.
+Keep the generated section headings and paragraph line breaks when possible.
+Conflicts involving study links, pending selection, retractions, report
+identifiers, duplicate citation keys or measurement units block revision.
+Check `after.md` even if the status is `unchanged`. Custom prose, figures,
+unrecognized values, bibliographic corrections and missing search details
+can still need manual work. No missing PRISMA information is invented.
+
+### Prepare a journal package
+
+> Prepare a local working copy for PLOS ONE using my revised manuscript
+> and author details. Keep the figures separate. Show what I need to
+> verify before submission.
+
+The [sample manuscript](examples/journal/revised.tex), author details
+and study data are fictional. This command creates a new working directory
+and a ZIP. PaperGraph never submits files or contacts an editor.
+
+```sh
+uv run --no-sync papergraph-submit examples/journal/revised.tex \
+  examples/article/references.bib examples/article/article.json \
+  examples/article/review.json examples/meta/analysis.json \
+  examples/journal/submission.json --output journal-copy --pdf
+```
+
+Omit `--pdf` for a source-only package. Use `--pdf` only with trusted
+LaTeX and BibTeX. It runs pdfLaTeX with shell escapes disabled, BibTeX
+and Poppler locally. Install the packages used by `papergraph-article`
+and the journal template, including lineno, setspace, changepage, cite,
+lastpage, microtype, parskip and standalone. Use `--accepted` for the
+same extraction CSV used to fit the model.
+
+For MCP, pass the current `latex` and `references` text, the original
+`article`, `review` and `analysis` objects, optional `accepted_csv` and
+the [submission details](examples/journal/submission.json). The tool
+returns text files, counts and author tasks without executing TeX.
+Keep the generated preamble, title, byline and figure wrappers. Body
+edits are carried into the formatted copy. Resolve external includes
+first. If the article already lists authors, match their order and
+spelling. Supply contributions, disclosures and prior correspondence
+in your own words.
+
+**Choosing a journal.** Set `journal` to `"plos_one"` for the built-in
+profile. It adds a study-design subtitle if needed, builds a title page,
+applies line numbering and double spacing, and separates figures from
+captions. It checks title lengths, estimated abstract length, abstract
+citations, footnotes and required author details. PDF builds also check
+the letter length. Verify the latest [PLOS ONE guidelines](https://journals.plos.org/plosone/s/submission-guidelines),
+[LaTeX instructions](https://journals.plos.org/plosone/s/latex) and
+[figure specifications](https://journals.plos.org/plosone/s/figures).
+The bundled `plos2025.bst` comes unchanged from the PLOS LaTeX template
+and retains its LaTeX Project Public License notice.
+
+For another journal, replace the `journal` value with a profile using
+the editor's instructions. This example uses illustrative limits.
+
+```json
+{
+  "name": "Example Journal",
+  "title_characters": 180,
+  "short_title_characters": 60,
+  "abstract_words": 250,
+  "abstract_citations": false,
+  "line_numbers": true,
+  "double_spacing": true,
+  "separate_figures": false,
+  "bibliography": "unsrt"
+}
+```
+
+Custom profiles support `unsrt`, `plain` and `abbrv`. Omit a numeric
+limit to skip it. A custom profile cannot reproduce a publisher's own
+document class. Review the formatted output against the journal template.
+
+| Files | Purpose |
+| --- | --- |
+| `main.tex`, `references.bib`, optional `main.pdf` | Journal copy with title page, author affiliations and correspondence address. |
+| `cover-letter.tex`, [cover-letter.txt](examples/journal/cover-letter.txt), optional `cover-letter.pdf` | Editable letter using supplied author statements. |
+| `Fig1.tex`, `Fig2.tex`, … | Separate figure sources when requested. With `--pdf`, each also has a 600 dpi LZW-compressed TIFF. |
+| `checks/` | [Checklist](examples/journal/checklist.md), source review, portal notes, draft PRISMA worksheet and CLI manifest. Keep these working files private. |
+
+The CLI writes `working-package.zip` for the authors. Select the files
+requested by the journal individually. Verify the PRISMA candidate lines,
+fill in confirmed PDF pages and prepare the journal's required supporting
+documents. The status `blocked` marks known problems, including fictional
+data. Use `--fail-on-blocker` to exit with status 2 after writing such a
+package. The status `author_review` still requires a human decision.
 
 ### Prepare a literature review
 

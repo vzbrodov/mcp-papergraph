@@ -1,0 +1,21 @@
+FICTIONAL EXAMPLE — DO NOT SUBMIT
+
+Dear Editors,
+
+“Cloud cover and overnight cooling in summer — a systematic review and meta-analysis” is a fictional systematic review and meta-analysis prepared to demonstrate the PLOS ONE submission format.
+
+The example follows six simulated observing sites from screening to a pooled comparison of overnight cooling on cloudy and clear nights. It shows how the estimated difference changes when each site is omitted in turn.
+
+The exercise illustrates an application of established inverse-variance methods to a fictional dataset. It provides no new observational evidence about the effect of clouds.
+
+Prior correspondence — No contact in this simulation.
+
+Suggested editors — No editors are proposed for this demonstration.
+
+Opposed reviewers — No exclusions are proposed for this demonstration.
+
+Sincerely,
+
+Mira Vale
+
+mira.vale@example.org

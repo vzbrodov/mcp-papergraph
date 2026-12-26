@@ -1,0 +1,198 @@
+% Compile with pdfLaTeX, BibTeX, pdfLaTeX, pdfLaTeX.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=23mm,headheight=16pt]{geometry}
+\usepackage{iftex}
+\ifPDFTeX
+\usepackage[utf8]{inputenc}
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\else
+\usepackage{fontspec}
+\IfFontExistsTF{Noto Serif}{\setmainfont{Noto Serif}}{}
+\IfFontExistsTF{Noto Sans}{\setsansfont{Noto Sans}}{}
+\fi
+\usepackage{amsmath,booktabs,longtable,caption,tikz,fancyhdr,titlesec}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{193449}
+\definecolor{teal}{HTML}{006B62}
+\definecolor{sand}{HTML}{F6EEE5}
+\color{ink}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{3em}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.19}
+\captionsetup{font={small,sf},labelfont={bf,color=teal},labelsep=period,hypcap=false}
+\titleformat{\section}{\large\sffamily\bfseries\color{teal}}{\thesection}{.7em}{}
+\titlespacing*{\section}{0pt}{11pt}{3pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize SYSTEMATIC REVIEW \quad / \quad META-ANALYSIS}
+\fancyfoot[R]{\sffamily\footnotesize\thepage}
+\raggedbottom
+
+\fancyhead[R]{\sffamily\footnotesize\color{teal}FICTIONAL EXAMPLE}
+\begin{document}
+{\sffamily\bfseries\LARGE Cloud cover and overnight cooling in summer\par}
+
+\textbf{Demonstration only.} The study records and measurements are fictional.
+\section*{Abstract}
+We compared overnight temperature decreases on cloudy and clear summer nights across six fictional observing sites.
+Of 10 records, 6 reports from 6 studies met the recorded criteria. The synthesis of 6 studies yielded \(-0.4887\) K (95\% CI \(-0.78\) to \(-0.1974\), \(I^2=64.2\%\)).
+\section{Background}
+The outcome was the temperature at dusk minus the temperature at dawn. Under this definition, a negative difference between cloudy and clear nights indicates less cooling on cloudy nights.
+\section{Search and selection}
+The review drew records from Example field index (6), Example sky index (4).
+The supplied records contain no dated search log.
+Screening flagged records missing “cloud cover”.
+Screening flagged matches for “simulated”.
+The year filter flagged dates before 2019.
+Recorded reviewer decisions determined inclusion. Reports sharing a study ID were counted as one study.
+Reviewers recorded “Simulation only” (1) as grounds for exclusion at screening.
+Reviewers recorded “Winter measurements only” (1) as grounds for exclusion after full-text assessment.
+\begin{center}\begin{minipage}{\linewidth}\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\footnotesize,text=ink]
+\node[fill=ink!8,minimum width=6.2cm,minimum height=0.69cm] (a0) at (0,0.00) {Records identified\quad\textbf{10}};
+\node[fill=sand,minimum width=6.2cm,minimum height=0.69cm] (b0) at (7.3,0.00) {Duplicates\quad\textbf{1}};
+\draw[->,ink] (a0) -- (b0);
+\node[fill=ink!8,minimum width=6.2cm,minimum height=0.69cm] (a1) at (0,-0.96) {Records screened\quad\textbf{9}};
+\node[fill=sand,minimum width=6.2cm,minimum height=0.69cm] (b1) at (7.3,-0.96) {Excluded at screening\quad\textbf{1}};
+\draw[->,ink] (a0) -- (a1);
+\draw[->,ink] (a1) -- (b1);
+\node[fill=ink!8,minimum width=6.2cm,minimum height=0.69cm] (a2) at (0,-1.92) {Reports sought\quad\textbf{8}};
+\node[fill=sand,minimum width=6.2cm,minimum height=0.69cm] (b2) at (7.3,-1.92) {Unretrieved\quad\textbf{1}};
+\draw[->,ink] (a1) -- (a2);
+\draw[->,ink] (a2) -- (b2);
+\node[fill=ink!8,minimum width=6.2cm,minimum height=0.69cm] (a3) at (0,-2.88) {Reports assessed\quad\textbf{7}};
+\node[fill=sand,minimum width=6.2cm,minimum height=0.69cm] (b3) at (7.3,-2.88) {Excluded after full text\quad\textbf{1}};
+\draw[->,ink] (a2) -- (a3);
+\draw[->,ink] (a3) -- (b3);
+\node[fill=teal!13,minimum width=6.2cm,minimum height=0.69cm] (a4) at (0,-3.84) {Included reports\quad\textbf{6}};
+\node[fill=teal!13,minimum width=6.2cm,minimum height=0.69cm] (b4) at (7.3,-3.84) {Included studies\quad\textbf{6}};
+\draw[->,ink] (a3) -- (a4);
+\draw[->,ink] (a4) -- (b4);
+\end{tikzpicture}
+\captionof{figure}{Selection flow adapted from PRISMA 2020 \cite{PRISMA2020}. Layout and labels modified under \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}.}
+\end{minipage}\end{center}
+\section{Statistical methods}
+We fitted a random-effects model for Nightly cooling (K).
+The selected time point was Summer.
+The analysis used the supplied study summaries.
+We calculated the mean difference (Cloudy minus Clear) for independent groups and used sampling variance \(s_1^2/n_1+s_2^2/n_2\).
+We estimated between-study variance \(\tau^2\) by the Paule--Mandel method \cite{PauleMandel}.
+We used inverse-variance weights \(1/(v_i+\tau^2)\).
+Intervals use the normal approximation. We calculated Cochran's \(Q\) with fixed-effect weights and derived \(I^2\) from \(Q\).
+\clearpage
+\section{Quantitative synthesis}
+The pooled estimate was \(-0.4887\) K. Between-study variation gave \(Q(5)=13.98\) (\(p=0.01574\)), \(I^2=64.2\%\) and \(\tau^2=0.08431\).
+\begingroup\small\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}r p{4.2cm} p{6.4cm} r@{}}
+\caption{Studies contributing to the synthesis in K.}\\
+\toprule No. & Study and source & First vs. second, mean (SD), n & Weight \\ \midrule\endhead
+\bottomrule\endfoot
+1 & Alder Valley \cite{Report1} & \(2.7\) (\(1\)), 36 vs. \(3.2\) (\(0.8\)), 40 & 17.24\% \\
+2 & Beacon Hill \cite{Report2} & \(2.9\) (\(1.2\)), 25 vs. \(3.1\) (\(1.1\)), 30 & 12.12\% \\
+3 & Cedar Point \cite{Report3} & \(2.3\) (\(0.9\)), 80 vs. \(3.1\) (\(1\)), 82 & 20.72\% \\
+4 & Dune Station \cite{Report4} & \(3\) (\(0.8\)), 44 vs. \(3.3\) (\(0.9\)), 51 & 19.25\% \\
+5 & East Marsh \cite{Report5} & \(2.5\) (\(1.1\)), 55 vs. \(3.4\) (\(0.8\)), 50 & 18.54\% \\
+6 & Fir Lake \cite{Report6} & \(3.1\) (\(1.4\)), 29 vs. \(3\) (\(1\)), 33 & 12.12\% \\
+\end{longtable}\endgroup
+\begin{center}\begin{minipage}{\linewidth}\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\footnotesize,text=ink]
+\node[anchor=west] at (0,.56) {Study};
+\node at (5.4,.56) {Estimate and 95\% CI};
+\node at (12.15,.56) {Estimate [95\% CI]};
+\fill[teal!10] (0,-3.680) rectangle (15,-3.160);
+\draw[ink!13] (1.70000,.26) -- (1.70000,-3.720);
+\node at (1.70000,-3.990) {\(-1.266\)};
+\draw[ink!13] (3.55000,.26) -- (3.55000,-3.720);
+\node at (3.55000,-3.990) {\(-0.7709\)};
+\draw[ink!13] (5.40000,.26) -- (5.40000,-3.720);
+\node at (5.40000,-3.990) {\(-0.2762\)};
+\draw[ink!13] (7.25000,.26) -- (7.25000,-3.720);
+\node at (7.25000,-3.990) {\(0.2185\)};
+\draw[ink!13] (9.10000,.26) -- (9.10000,-3.720);
+\node at (9.10000,-3.990) {\(0.7132\)};
+\draw[ink,dashed] (6.43288,.26) -- (6.43288,-3.720);
+\node[anchor=west] at (0,0.000) {1};
+\node at (12.15,0.000) {\(-0.5\;[-0.9101,\,-0.08991]\)};
+\draw[teal,thick] (3.02956,0.000) -- (6.09664,0.000);
+\fill[teal] (4.44723,-0.11587) rectangle (4.67898,0.11587);
+\node[anchor=west] at (0,-0.570) {2};
+\node at (12.15,-0.570) {\(-0.2\;[-0.8134,\,0.4134]\)};
+\draw[teal,thick] (3.39129,-0.570) -- (7.97865,-0.570);
+\fill[teal] (5.58782,-0.66714) rectangle (5.78211,-0.47286);
+\node[anchor=west] at (0,-1.140) {3};
+\node at (12.15,-1.140) {\(-0.8\;[-1.093,\,-0.5072]\)};
+\draw[teal,thick] (2.34623,-1.140) -- (4.53624,-1.140);
+\fill[teal] (3.31424,-1.26700) rectangle (3.56824,-1.01300);
+\node[anchor=west] at (0,-1.710) {4};
+\node at (12.15,-1.710) {\(-0.3\;[-0.6419,\,0.04189]\)};
+\draw[teal,thick] (4.03251,-1.710) -- (6.58952,-1.710);
+\fill[teal] (5.18858,-1.83243) rectangle (5.43344,-1.58757);
+\node[anchor=west] at (0,-2.280) {5};
+\node at (12.15,-2.280) {\(-0.9\;[-1.266,\,-0.5344]\)};
+\draw[teal,thick] (1.70000,-2.280) -- (4.43456,-2.280);
+\fill[teal] (2.94712,-2.40016) rectangle (3.18744,-2.15984);
+\node[anchor=west] at (0,-2.850) {6};
+\node at (12.15,-2.850) {\(0.1\;[-0.5132,\,0.7132]\)};
+\draw[teal,thick] (4.51367,-2.850) -- (9.10000,-2.850);
+\fill[teal] (6.70968,-2.94716) rectangle (6.90399,-2.75284);
+\node[anchor=west] at (0,-3.420) {\textbf{All}};
+\node at (12.15,-3.420) {\(-0.4887\;[-0.78,\,-0.1974]\)};
+\fill[ink] (3.51598,-3.420) -- (4.60528,-3.240) -- (5.69458,-3.420) -- (4.60528,-3.600) -- cycle;
+\end{tikzpicture}
+\captionof{figure}{Forest plot in K. Numbers follow the study table. Square area reflects weight. The diamond spans the pooled 95\% confidence interval for all studies.}
+\end{minipage}\end{center}
+\section{Sensitivity and small-study effects}
+We refitted the model after omitting each study in turn. The estimates ranged from \(-0.5792\) to \(-0.4065\) K. The estimate changed sign in 0 of 6 refits.
+\begingroup\small\begin{longtable}{@{}p{4.2cm}rrr@{}}
+\caption{Leave-one-out estimates. Change is relative to the full model.}\\
+\toprule Omitted study & Estimate [95\% CI] & Change & $I^2$ \\ \midrule\endhead
+\bottomrule\endfoot
+Alder Valley & \(-0.4741\;[-0.835,\,-0.1132]\) & \(0.01463\) & 71.2\% \\
+Beacon Hill & \(-0.524\;[-0.8553,\,-0.1926]\) & \(-0.03524\) & 68.1\% \\
+Cedar Point & \(-0.409\;[-0.7298,\,-0.08812]\) & \(0.07976\) & 61.3\% \\
+Dune Station & \(-0.524\;[-0.8751,\,-0.1728]\) & \(-0.03524\) & 64.0\% \\
+East Marsh & \(-0.4065\;[-0.6964,\,-0.1165]\) & \(0.08227\) & 59.6\% \\
+Fir Lake & \(-0.5792\;[-0.8387,\,-0.3197]\) & \(-0.09047\) & 56.5\% \\
+\end{longtable}\endgroup
+We omitted Egger's regression \cite{Egger1997} because the test has low power with fewer than ten studies.
+\begin{center}\begin{minipage}{\linewidth}\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\footnotesize,text=ink]
+\fill[teal!8] (6,0) -- (0.28571,-4.8) -- (11.71429,-4.8) -- cycle;
+\node[anchor=west] at (0,.35) {Standard error};
+\draw[dashed,ink] (6,0) -- (6,-4.8);
+\draw[ink!17] (0,-0.000) -- (12,-0.000);
+\node[anchor=east] at (0,-0.000) {\(0\)};
+\node at (0,-5.14) {\(-1.27\)};
+\draw[ink!17] (0,-1.200) -- (12,-1.200);
+\node[anchor=east] at (0,-1.200) {\(0.08606\)};
+\node at (3,-5.14) {\(-0.9155\)};
+\draw[ink!17] (0,-2.400) -- (12,-2.400);
+\node[anchor=east] at (0,-2.400) {\(0.1721\)};
+\node at (6,-5.14) {\(-0.5613\)};
+\draw[ink!17] (0,-3.600) -- (12,-3.600);
+\node[anchor=east] at (0,-3.600) {\(0.2582\)};
+\node at (9,-5.14) {\(-0.207\)};
+\draw[ink!17] (0,-4.800) -- (12,-4.800);
+\node[anchor=east] at (0,-4.800) {\(0.3442\)};
+\node at (12,-5.14) {\(0.1472\)};
+\draw[teal,dashed] (6,0) -- (0.28571,-4.8);
+\draw[teal,dashed] (6,0) -- (11.71429,-4.8);
+\fill[teal,opacity=.8] (6.51887,-2.91750) circle (2.6pt);
+\fill[teal,opacity=.8] (9.05971,-4.36364) circle (2.6pt);
+\fill[teal,opacity=.8] (3.97803,-2.08320) circle (2.6pt);
+\fill[teal,opacity=.8] (8.21276,-2.43231) circle (2.6pt);
+\fill[teal,opacity=.8] (3.13108,-2.60119) circle (2.6pt);
+\fill[teal,opacity=.8] (11.60055,-4.36265) circle (2.6pt);
+\end{tikzpicture}
+\captionof{figure}{Study estimates in K against standard error. The dashed limits are the fixed-effect estimate \(-0.5613 \pm 1.96\,\mathrm{SE}\), assuming a common effect.}
+\end{minipage}\end{center}
+\section{Discussion and limitations}
+All six refits retained a negative estimate. Omitting Fir Lake produced the largest shift. The summaries do not establish whether the sites used comparable instruments or whether successive nights were independent.\par
+The analysis assumes independent studies and a common measurement scale. Normal intervals may be too narrow when few studies contribute. Funnel asymmetry alone cannot establish or exclude selective reporting.
+These simulated results support no empirical conclusion.
+\begingroup\small\setlength{\parskip}{1pt}
+\bibliographystyle{unsrt}
+\bibliography{references}
+\endgroup
+\end{document}
