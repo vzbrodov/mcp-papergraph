@@ -1,0 +1,94 @@
+{
+  "outcome": "Nightly cooling",
+  "domains": {
+    "Selection": {
+      "question": "Could the choice of nights or sites distort the estimate?",
+      "terms": [
+        "sample",
+        "sites",
+        "excluded"
+      ]
+    },
+    "Measurement": {
+      "question": "Were temperature readings taken consistently across nights?",
+      "terms": [
+        "thermometers",
+        "instruments",
+        "temperature logs"
+      ]
+    },
+    "Missing data": {
+      "question": "Could missing temperature readings affect the estimate?",
+      "terms": [
+        "missing",
+        "incomplete",
+        "imputed"
+      ]
+    }
+  },
+  "reviewer": "Example reviewer (fictional)",
+  "judgments": [
+    {
+      "study_id": "North Ridge",
+      "domain": "Selection",
+      "rating": "some_concerns",
+      "reason": "Both seasons contribute observations, but summer has more nights. If the estimates are pooled by night, the result may overrepresent summer.",
+      "evidence": [
+        {
+          "paper_id": "local:north",
+          "page": 1,
+          "quote": "The summer sample included 40 nights."
+        },
+        {
+          "paper_id": "local:followup",
+          "page": 1,
+          "quote": "The winter sample included 24 nights."
+        }
+      ]
+    },
+    {
+      "study_id": "North Ridge",
+      "domain": "Measurement",
+      "rating": "low",
+      "reason": "Paired readings at dusk and dawn and reuse of the same instruments reduce the chance of a seasonal change in measurement method.",
+      "evidence": [
+        {
+          "paper_id": "local:north",
+          "page": 1,
+          "quote": "We used paired thermometers at dusk and dawn."
+        },
+        {
+          "paper_id": "local:followup",
+          "page": 1,
+          "quote": "We used the same instruments in winter."
+        }
+      ]
+    },
+    {
+      "study_id": "Coast",
+      "domain": "Selection",
+      "rating": "unclear",
+      "reason": "The report gives the final sample size but does not explain how nights were selected.",
+      "evidence": [
+        {
+          "paper_id": "local:coast",
+          "page": 1,
+          "quote": "The final sample included 36 nights."
+        }
+      ]
+    },
+    {
+      "study_id": "Coast",
+      "domain": "Measurement",
+      "rating": "some_concerns",
+      "reason": "Hourly logs may miss dusk and dawn. The report gives no rule for choosing the closest reading across sites.",
+      "evidence": [
+        {
+          "paper_id": "local:coast",
+          "page": 1,
+          "quote": "We used hourly temperature logs from 3 sites."
+        }
+      ]
+    }
+  ]
+}

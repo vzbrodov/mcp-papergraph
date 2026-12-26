@@ -8,6 +8,7 @@
 - [Combine searches and trace each record](#combine-searches-and-trace-each-record)
 - [Compare two independent reviews](#compare-two-independent-reviews)
 - [Extract study data from PDFs](#extract-study-data-from-pdfs)
+- [Assess risk of bias](#assess-risk-of-bias)
 - [Run a meta-analysis](#run-a-meta-analysis)
 - [Check sensitivity and funnel asymmetry](#check-sensitivity-and-funnel-asymmetry)
 
@@ -428,6 +429,63 @@ Per PDF, the tool shows up to 5 method passages, 6 sample sizes, 6 results
 and 20 statistics in reading order. It skips blocks over 600 characters
 and flags truncation. Check tables, scans, complex formulas and unlabelled
 values manually. Use the [meta-analysis tool](#run-a-meta-analysis) after checking the data.
+
+## Assess risk of bias
+
+> Prepare a risk-of-bias worksheet for the included studies. Group reports
+> from the same study. Show the PDF passages for each question and leave
+> ratings pending until I supply my judgments.
+
+Use `assess_risk_of_bias` with a [screening review](../examples/screening/review.json),
+a [map of up to five PDFs](../examples/extraction/pdfs.json) and a `plan`.
+Start with an outcome and an optional time point. Use a separate plan for
+each result you want to assess.
+
+```json
+{"outcome": "Nightly cooling", "timepoint": "Summer"}
+```
+
+The default questions cover selection, confounding, measurement, missing
+data and reporting. Replace them with questions and search terms suited to
+your study design, as in the [example plan](../examples/bias/plan.json).
+This is a general worksheet. For randomized trials, follow your chosen
+assessment method, such as [Cochrane RoB 2](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-08).
+PaperGraph does not implement its decision algorithms.
+
+**Inspect the suggestions.** The tool looks for domain terms in each PDF.
+It shows up to two matching sentences per report and domain, skipping
+passages longer than 600 characters. Check that the text concerns the right
+outcome, comparison and time point. Read the surrounding pages. An empty
+search does not establish that a method was absent. Verify the PDF mapping
+and check warnings about omitted, unreadable or retracted reports.
+
+**Record your judgment.** Add a `reviewer` label and a `judgments` array
+to the plan. For each study and domain, provide a reason, a rating
+(`low`, `some_concerns`, `high` or `unclear`) and one to five passages.
+Leave the entry out to keep it pending. See the [fictional judgments](../examples/bias/reviewed.json).
+
+Copy a candidate from the JSON result or supply your own `paper_id`, PDF
+`page` and `quote`. Page numbers start at 1. The tool checks the quote against
+that page, allowing whitespace differences. If the text occurs more than
+once, give its zero-based character `offset` from `read_pdf`. A mismatched
+quotation stops the export. Check the interpretation yourself.
+
+**Try the example offline.** Build the three [example PDFs](#extract-study-data-from-pdfs)
+and set `PAPERGRAPH_PDF_DIR` as shown above. The two North Ridge reports
+contribute evidence to one study. Four judgments have evidence and two
+questions remain open.
+
+```sh
+uv run --no-sync papergraph-bias examples/screening/review.json examples/extraction/pdfs.json examples/bias/plan.json --format json > candidates.json
+uv run --no-sync papergraph-bias examples/screening/review.json examples/extraction/pdfs.json examples/bias/reviewed.json --format svg > ratings.svg
+```
+
+![Fictional reviewer judgments for two studies. Missing data remains pending in both studies.](../examples/bias/ratings.svg)
+
+The [Markdown report](../examples/bias/report.md) groups reasons and page
+references by study. The [CSV](../examples/bias/ratings.csv) has one row
+per cited passage and one per pending judgment. Count judgments by study
+and domain. Ratings do not change screening decisions or study weights.
 
 ## Run a meta-analysis
 

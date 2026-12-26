@@ -15,7 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from . import authors, novelty, project, screening, semantic, submission, versions, watches
+from . import authors, bias, novelty, project, screening, semantic, submission, versions, watches
 from .article import Article, draft
 from .audit import audit
 from .bibliography import build
@@ -716,6 +716,21 @@ async def extract_study_data(
     """
     request = Request(pdfs=pdfs, review=review, outcomes=outcomes or [])
     return await pdf_task(extract, request, checked_csv)
+
+
+@server.tool(annotations=local)
+async def assess_risk_of_bias(
+    review: screening.Review,
+    pdfs: PDFs,
+    plan: bias.Plan,
+) -> dict[str, Any]:
+    """Prepare a risk-of-bias worksheet for one outcome using up to five included PDFs.
+    Start with plan.outcome and optional timepoint and domains. Inspect candidate passages.
+    Record only explicit human judgments, with reviewer, reason and verbatim PDF evidence.
+    Check quotations locally by paper ID, page and optional offset. Return Markdown, CSV and SVG.
+    No automatic ratings, overall score or changes to screening decisions.
+    """
+    return await pdf_task(bias.assess, review, pdfs, plan)
 
 
 @server.tool(annotations=local)

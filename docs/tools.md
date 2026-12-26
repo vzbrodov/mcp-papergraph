@@ -23,6 +23,7 @@
 | [`systematic_review`](reviews.md#screen-papers-for-a-systematic-review) | Check criteria offline. Record decisions and get a CSV table and flow diagram. |
 | [`reconcile_reviews`](reviews.md#compare-two-independent-reviews) | Compare two reviewers’ decisions offline and apply agreed resolutions. |
 | [`extract_study_data`](reviews.md#extract-study-data-from-pdfs) | Find sample sizes, methods, results and labelled statistics in PDFs. Review the evidence and export accepted rows. |
+| [`assess_risk_of_bias`](reviews.md#assess-risk-of-bias) | Check the PDF passages behind reviewer judgments and export a study-by-domain matrix. |
 | [`meta_analysis`](reviews.md#run-a-meta-analysis) | Pool independent estimates offline. Get study weights, 95% intervals, heterogeneity statistics and an SVG forest plot. |
 | [`meta_diagnostics`](reviews.md#check-sensitivity-and-funnel-asymmetry) | Refit after omitting each study, draw a funnel plot and check for small-study effects. |
 | [`draft_review_article`](manuscripts.md#draft-a-review-article-in-latex) | Turn a completed review and a meta-analysis into an editable LaTeX draft with figures and references. |

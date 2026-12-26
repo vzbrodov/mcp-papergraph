@@ -1,0 +1,17 @@
+{
+  "outcome": "Nightly cooling",
+  "domains": {
+    "Selection": {
+      "question": "Could the choice of nights or sites distort the estimate?",
+      "terms": ["sample", "sites", "excluded"]
+    },
+    "Measurement": {
+      "question": "Were temperature readings taken consistently across nights?",
+      "terms": ["thermometers", "instruments", "temperature logs"]
+    },
+    "Missing data": {
+      "question": "Could missing temperature readings affect the estimate?",
+      "terms": ["missing", "incomplete", "imputed"]
+    }
+  }
+}
