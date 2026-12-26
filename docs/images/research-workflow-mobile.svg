@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="370" viewBox="0 0 480 370"
+     role="img" aria-labelledby="title desc">
+  <title id="title">Find papers, check a claim and cite the source</title>
+  <desc id="desc">Example mismatch. The draft says 18 while the source says 17 on page 2.</desc>
+  <rect width="480" height="370" rx="16" fill="#10263b"/>
+  <g font-family="Arial, sans-serif">
+    <path d="M46 63V281" stroke="#52778b" stroke-width="2"/>
+    <g fill="#96e8d4">
+      <circle cx="46" cy="48" r="21"/><circle cx="46" cy="157" r="21"/><circle cx="46" cy="278" r="21"/>
+    </g>
+    <g fill="#103447" font-size="20" font-weight="bold" text-anchor="middle">
+      <text x="46" y="55">1</text><text x="46" y="164">2</text><text x="46" y="285">3</text>
+    </g>
+    <g fill="#f6faff" font-size="24" font-weight="bold">
+      <text x="88" y="56">Find papers</text>
+      <text x="88" y="165">Check a claim</text>
+      <text x="88" y="286">Cite the source</text>
+    </g>
+    <g fill="#d2e1f1" font-size="20">
+      <text x="88" y="87">Search by topic or author.</text>
+      <text x="88" y="113">Get titles, years and links.</text>
+      <text x="88" y="196">Compare your draft with the PDF.</text>
+      <text x="88" y="231">Draft</text>
+      <text x="224" y="231">Source, p. 2</text>
+      <text x="88" y="317">Get a BibTeX entry and a citation</text>
+      <text x="88" y="343">you can paste into your draft.</text>
+    </g>
+    <rect x="143" y="209" width="48" height="30" rx="5" fill="#ffe0cf"/>
+    <rect x="343" y="209" width="48" height="30" rx="5" fill="#bcefe0"/>
+    <g font-size="21" font-weight="bold" text-anchor="middle">
+      <text x="167" y="232" fill="#99390f">18</text>
+      <text x="367" y="232" fill="#005747">17</text>
+    </g>
+  </g>
+</svg>

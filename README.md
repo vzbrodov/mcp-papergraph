@@ -1,19 +1,21 @@
 # PaperGraph
 
-**Find papers, check claims against PDFs, and get citations you can paste into LaTeX.**
+**Find research papers, check what they say and cite them in your draft.**
 
-PaperGraph is a local [MCP](https://modelcontextprotocol.io/) server for **Codex** and **Claude Code**.
-Use it to trace citations, screen studies, run a meta-analysis or draft a review article.
+Ask **Codex** or **Claude Code** a question in plain language. PaperGraph searches
+academic databases and shows you the passages and page numbers behind a claim.
 
 <picture>
-  <source media="(max-width: 600px)" srcset="docs/images/citation-graph-mobile.svg">
-  <img src="docs/images/citation-graph.svg" alt="Two papers on stellar rotation both cite Measuring star rotation. Arrows point to the paper being cited.">
+  <source media="(max-width: 700px)" srcset="docs/images/research-workflow-mobile.svg">
+  <img src="docs/images/research-workflow.svg" alt="Search by topic or author, compare a claim with the cited PDF, then get a BibTeX entry and a LaTeX citation.">
 </picture>
 
-Both papers in orange cite *Measuring star rotation*. [Explore the fictional citation map](docs/search.md#map-citations).
+In this [example check](#does-the-draft-match-the-source), the draft gives a sample size of **18**.
+The cited paper reports **17** on page 2.
 
 ## Connect from GitHub without a local project folder
 
+PaperGraph runs locally as an [MCP](https://modelcontextprotocol.io/) server.
 If you have Git and [uv](https://docs.astral.sh/uv/getting-started/installation/), pick **one** command.
 The first start needs internet access.
 
@@ -29,9 +31,9 @@ codex mcp add papergraph -- uvx --from git+https://github.com/vzbrodov/mcp-paper
 claude mcp add --transport stdio --scope user papergraph -- uvx --from git+https://github.com/vzbrodov/mcp-papergraph mcp-papergraph
 ```
 
-Open a new chat and try this request.
+Open a new chat and replace `[your topic]` with your research topic.
 
-> Use PaperGraph to find five papers on asteroid light curves. Give me the title,
+> Use PaperGraph to find five papers on [your topic]. Give me the title,
 > year and link for each. Format the first one as BibTeX and a LaTeX citation.
 
 PDF reading needs [Poppler](https://poppler.freedesktop.org/).
@@ -41,7 +43,7 @@ PDF reading needs [Poppler](https://poppler.freedesktop.org/).
 
 | Ask in chat | What you get |
 | --- | --- |
-| [Find papers on asteroid rotation.](docs/search.md) | Links and BibTeX from arXiv, OpenAlex and Crossref. |
+| [Find recent papers on my topic.](docs/search.md) | Links and BibTeX from arXiv, OpenAlex and Crossref. |
 | [Which papers cite both studies?](docs/search.md#map-citations) | A citation map with links to the papers. |
 | [Do my numbers match the source?](#does-the-draft-match-the-source) | Passages from the PDF with page numbers. |
 | [Screen studies against my criteria.](docs/reviews.md#screen-papers-for-a-systematic-review) | A decision table and a PRISMA flow diagram. |

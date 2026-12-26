@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="278" viewBox="0 0 1080 278"
+     role="img" aria-labelledby="title desc">
+  <title id="title">From a research question to a checked citation</title>
+  <desc id="desc">Search by topic or author. Compare a claim with the PDF. In this example the draft says 18 and page 2 of the source says 17. Get a reference and a citation for your draft.</desc>
+  <rect width="1080" height="278" rx="16" fill="#10263b"/>
+  <g font-family="Arial, sans-serif">
+    <g fill="#f6faff" font-size="24" font-weight="bold" text-anchor="middle">
+      <text x="183" y="47">Find papers</text>
+      <text x="540" y="47">Check a claim</text>
+      <text x="897" y="47">Cite the source</text>
+    </g>
+
+    <!-- A search returns a list of papers. -->
+    <g transform="translate(75 77)">
+      <rect width="216" height="108" rx="10" fill="#f4f8fc"/>
+      <rect x="11" y="10" width="194" height="34" rx="6" fill="#d7eaf8"/>
+      <g stroke="#1e5477" stroke-width="2.4" fill="none" stroke-linecap="round">
+        <circle cx="31" cy="25" r="6.5"/>
+        <path d="m36 30 5 5"/>
+      </g>
+      <text x="52" y="33" fill="#194463" font-size="17" font-weight="bold">Your topic</text>
+      <g fill="#498ab6">
+        <path d="M18 54h11l5 5v14H18z M18 80h11l5 5v14H18z"/>
+        <path d="M28 54v6h6M28 80v6h6" fill="#9bc8e2"/>
+      </g>
+      <path d="M46 58h125M46 84h95" stroke="#315473" stroke-width="5" stroke-linecap="round"/>
+      <path d="M46 68h77M46 94h102" stroke="#a0b8cd" stroke-width="4" stroke-linecap="round"/>
+    </g>
+
+    <!-- The two numbers are from the sample draft and its cited PDF. -->
+    <g transform="translate(424 77)">
+      <rect width="232" height="108" rx="10" fill="#f4f8fc"/>
+      <path d="M14 54H218" stroke="#cedde8"/>
+      <g fill="#22445d" font-size="18">
+        <text x="17" y="34">Your draft</text>
+        <text x="17" y="87">Source, p. 2</text>
+      </g>
+      <rect x="152" y="10" width="64" height="34" rx="6" fill="#ffe0cf"/>
+      <rect x="152" y="64" width="64" height="34" rx="6" fill="#bcefe0"/>
+      <g font-size="23" font-weight="bold" text-anchor="middle">
+        <text x="184" y="35" fill="#99390f">18</text>
+        <text x="184" y="89" fill="#005747">17</text>
+      </g>
+    </g>
+
+    <!-- The source and citation use the same bibliography key. -->
+    <g transform="translate(779 77)">
+      <rect width="236" height="108" rx="10" fill="#f4f8fc"/>
+      <path d="M14 54H222" stroke="#cedde8"/>
+      <g font-size="18" fill="#25465e">
+        <text x="16" y="34">Survey (2024)</text>
+        <rect x="150" y="14" width="73" height="26" rx="5" fill="#dce6fe"/>
+        <text x="186" y="32" text-anchor="middle" font-size="14" font-weight="bold" fill="#355397">BibTeX</text>
+      </g>
+      <text x="16" y="87" font-family="DejaVu Sans Mono, monospace" fill="#005f54" font-size="20">\cite{Survey}</text>
+    </g>
+
+    <g fill="none" stroke="#80ddcb" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+      <path d="M319 131h73m-10-10 10 10-10 10 M682 131h70m-10-10 10 10-10 10"/>
+    </g>
+    <g fill="#d2e1f1" font-size="19" text-anchor="middle">
+      <text x="183" y="224">Search by topic or author.</text>
+      <text x="183" y="249">Get titles, years and links.</text>
+      <text x="540" y="224">Spot a mismatch and read</text>
+      <text x="540" y="249">the original passage in context.</text>
+      <text x="897" y="224">Get a bibliography entry</text>
+      <text x="897" y="249">and a citation for your draft.</text>
+    </g>
+  </g>
+</svg>
