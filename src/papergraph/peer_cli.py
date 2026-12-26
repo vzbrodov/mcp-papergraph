@@ -7,6 +7,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from .article import Article
+from .article_bias import add_bias_option, read_bias
 from .meta_analysis import Analysis
 from .peer_review import assess
 from .revision import revise
@@ -52,6 +53,7 @@ def main():
         action="store_true",
         help="Exit with status 2 if the report includes fixes.",
     )
+    add_bias_option(parser)
     args = parser.parse_args()
     if args.qualify_claims and not args.revise:
         parser.error("--qualify-claims requires --revise DIR.")
@@ -68,12 +70,13 @@ def main():
             Article.model_validate_json(read(args.article)) if args.article else None,
             read(args.accepted),
         )
+        bias_input = read_bias(args.bias)
         if args.revise:
-            report = revise(*inputs, qualify_claims=args.qualify_claims)
+            report = revise(*inputs, qualify_claims=args.qualify_claims, bias_input=bias_input)
             save_revision(args.revise, report)
             final = report["after"]
         else:
-            final = report = assess(*inputs)
+            final = report = assess(*inputs, bias_input=bias_input)
     except ValidationError as exc:
         error = exc.errors(include_input=False)[0]
         path = ".".join(map(str, error["loc"])) or "input"

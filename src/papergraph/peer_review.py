@@ -8,6 +8,7 @@ from itertools import zip_longest
 
 from . import prisma
 from .article import Article, link_reports, selection_methods, sensitivity, statistics, study_table
+from .article_bias import LABEL, BiasInput, bias_table
 from .article_figures import forest
 from .latex import check, tex
 from .literature import plain
@@ -175,13 +176,14 @@ def compare_blocks(body, expected, weights, add, edits=None):
     actual = list(BLOCK.finditer(body))
     wanted = list(BLOCK.finditer(expected))
     checked = []
-    figures = 0
+    last_figure = next((m for m in reversed(wanted) if m[1] == "tikzpicture"), None)
     for left, right in zip_longest(actual, wanted):
         if right and right[1] == "tikzpicture":
-            figures += 1
-            label = "Selection diagram" if figures == 1 else "Forest plot"
-            if right is wanted[-1]:
+            label = "Selection diagram" if right is wanted[0] else "Forest plot"
+            if right is last_figure:
                 label = "Funnel plot"
+        elif right and LABEL in right[0]:
+            label = "Risk of bias table"
         elif right:
             label = "Sensitivity table" if "Omitted study" in right[0] else "Study table"
         else:
@@ -234,8 +236,8 @@ def compare_blocks(body, expected, weights, add, edits=None):
             for i, (got, want) in enumerate(pairs):
                 if got.split() != want.split():
                     add(
-                        "review",
-                        "changed_block",
+                        "fix" if label == "Risk of bias table" else "review",
+                        "bias_table_changed" if label == "Risk of bias table" else "changed_block",
                         f"{label} differs from the regenerated source. Check data and formatting. Expected {want[:170]}",
                         line + i,
                         got,
@@ -458,6 +460,7 @@ def assess(
     accepted_csv: str | None = None,
     *,
     edits=None,
+    bias_input: BiasInput | None = None,
 ):
     body, title = document(latex)
     offsets = (array("I"), array("I")) if edits is not None else None
@@ -500,6 +503,13 @@ def assess(
         links = None
     selection_text = selection_methods(review, selection, [])
     blocks = []
+    bias = None
+    if LABEL in body and not bias_input:
+        add(
+            "unchecked",
+            "bias_inputs_missing",
+            "Supply the original bias plan and PDF map to check the table.",
+        )
     if links is not None:
         extra = [pid for pid in keys if pid not in links.values()]
         if extra:
@@ -510,12 +520,17 @@ def assess(
                 None,
                 ", ".join(extra),
             )
+        if bias_input:
+            bias = bias_table(bias_input, review, result, links, keys)
+            for warning in bias["warnings"]:
+                add("review", "bias_assessment", warning)
         expected = "\n".join(
             [
                 selection_text,
                 study_table(result, links, keys),
                 forest(result),
                 sensitivity(result),
+                bias["latex"] if bias else "",
             ]
         )
         weights = {keys[links[s["study_id"]]]: s["weight_percent"] for s in result["studies"]}
@@ -541,6 +556,7 @@ def assess(
     checklist = prisma.locate(body, title)
     counts = Counter(f["level"] for f in findings)
     report = {
+        **({"risk_of_bias": bias["summary"], "bias_csv": bias["csv"]} if bias else {}),
         "summary": {level: counts[level] for level in LEVELS},
         "fictional": article.fictional if article else None,
         "findings": sorted(findings, key=lambda f: (LEVELS.index(f["level"]), f["line"] or 0)),

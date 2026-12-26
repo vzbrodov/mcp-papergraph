@@ -3,6 +3,7 @@
 # Write and revise a review article
 
 - [Draft a review article in LaTeX](#draft-a-review-article-in-latex)
+- [Include risk-of-bias judgments](#include-risk-of-bias-judgments)
 - [Review an edited article](#review-an-edited-article)
 - [Revise a reviewed article](#revise-a-reviewed-article)
 - [Prepare a journal package](#prepare-a-journal-package)
@@ -63,6 +64,44 @@ Verify the search strategy, study independence, risk of bias, source
 values and conclusions before submission. Add protocol details, funding
 and disclosures as applicable. A selection diagram alone cannot establish
 complete PRISMA reporting.
+
+## Include risk-of-bias judgments
+
+> Add my risk-of-bias ratings to the results. Cite the PDF page for each
+> judgment, show what is still pending and keep my reasons in a separate CSV.
+
+Start with the [three fictional PDFs](reviews.md#extract-study-data-from-pdfs)
+and the [reviewed plan](../examples/bias/reviewed.json). The plan covers two
+studies. Four judgments have supporting passages. Both assessments of
+missing data are still pending.
+
+```sh
+export PAPERGRAPH_PDF_DIR="$PWD/dist/extraction"
+uv run --no-sync papergraph-article examples/bias/article.json \
+  examples/screening/review.json examples/bias/analysis.json \
+  --bias examples/extraction/pdfs.json examples/bias/reviewed.json \
+  --output bias-article --pdf
+```
+
+The table cites both North Ridge reports for measurement methods. Only
+the summer report contributes an estimate. The [author CSV](../examples/bias/risk-of-bias.csv)
+lists the question, reason and source pages for each judgment. The manuscript
+omits reviewer names, reasons and verbatim passages from the worksheet.
+
+For MCP, pass `bias_input` with the [PDF map](../examples/extraction/pdfs.json)
+as `pdfs` and the [assessment plan](reviews.md#assess-risk-of-bias) as `plan`.
+Match the outcome and time point to the analysis. Map up to five reports from
+the pooled studies, including the selected report for each study you assess.
+Studies outside the batch appear as pending. Reviewers assign ratings.
+PaperGraph checks the quoted passages again and leaves study weights unchanged.
+
+Reuse the same `bias_input` for review, revision and journal preparation, or
+pass the same `--bias` arguments to `papergraph-peer-review` and `papergraph-submit`.
+An altered rating or page requires manual correction. If the source inputs
+are missing, the table stays unchecked. Keep the review JSON and
+`checks/risk-of-bias.csv` in the [journal package](#prepare-a-journal-package)
+for the authors. The [example submission details](../examples/bias/submission.json)
+are fictional.
 
 ## Review an edited article
 

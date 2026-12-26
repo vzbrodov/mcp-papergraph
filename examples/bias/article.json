@@ -1,0 +1,8 @@
+{
+  "title": "Nightly cooling in two fictional field studies",
+  "objective": "We summarized mean overnight cooling in two simulated field studies to illustrate how reviewer judgments link to the original reports.",
+  "background": "The reports describe temperature changes between dusk and dawn. We used one estimate per study.",
+  "discussion": "The North Ridge estimate is from the summer report. Its winter follow-up provided context for measurement methods. The coastal report did not specify how nights were selected. Missing data still require assessment in both studies.",
+  "report_ids": {"North Ridge": "local:north"},
+  "fictional": true
+}

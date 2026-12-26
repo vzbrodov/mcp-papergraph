@@ -11,6 +11,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from pydantic import ValidationError
 
 from .article import Article
+from .article_bias import add_bias_option, read_bias
 from .article_cli import compile_pdf
 from .journal import Submission, checklist, prepare
 from .meta_analysis import Analysis
@@ -94,6 +95,7 @@ def main():
         action="store_true",
         help="Exit with status 2 after writing a blocked package.",
     )
+    add_bias_option(parser)
     args = parser.parse_args()
 
     def read(path):
@@ -111,6 +113,7 @@ def main():
             Analysis.model_validate_json(read(args.analysis)),
             sub,
             read(args.accepted) if args.accepted else None,
+            bias_input=read_bias(args.bias),
         )
         rendered = render(result) if args.pdf else {}
         save(result, args.output, rendered)

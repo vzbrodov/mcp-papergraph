@@ -1,0 +1,7 @@
+outcome,timepoint,study_id,domain,question,rating,reason,source_pages
+Nightly cooling,,North Ridge,Selection,Could the choice of nights or sites distort the estimate?,some_concerns,"Both seasons contribute observations, but summer has more nights. If the estimates are pooled by night, the result may overrepresent summer.",Report1 p. 1 | Report2 p. 1
+Nightly cooling,,North Ridge,Measurement,Were temperature readings taken consistently across nights?,low,Paired readings at dusk and dawn and reuse of the same instruments reduce the chance of a seasonal change in measurement method.,Report1 p. 1 | Report2 p. 1
+Nightly cooling,,North Ridge,Missing data,Could missing temperature readings affect the estimate?,pending,,
+Nightly cooling,,Coast,Selection,Could the choice of nights or sites distort the estimate?,unclear,The report gives the final sample size but does not explain how nights were selected.,Report3 p. 1
+Nightly cooling,,Coast,Measurement,Were temperature readings taken consistently across nights?,some_concerns,Hourly logs may miss dusk and dawn. The report gives no rule for choosing the closest reading across sites.,Report3 p. 1
+Nightly cooling,,Coast,Missing data,Could missing temperature readings affect the estimate?,pending,,

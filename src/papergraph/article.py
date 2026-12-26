@@ -4,6 +4,7 @@ from collections import defaultdict
 
 from pydantic import Field
 
+from .article_bias import BiasInput, bias_table
 from .article_figures import ci, flow, forest, funnel, number
 from .latex import check, tex
 from .manuscript import entries, paper_id
@@ -337,7 +338,15 @@ def sensitivity(result):
     return "\n".join([*lines, funnel(result)])
 
 
-def draft(article: Article, review: Review, analysis: Analysis, accepted_csv=None, bibtex=None):
+def draft(
+    article: Article,
+    review: Review,
+    analysis: Analysis,
+    accepted_csv=None,
+    bibtex=None,
+    *,
+    bias_input: BiasInput | None = None,
+):
     selection = screen(review.dataset, review.criteria, review.decisions)
     if selection["pending"]:
         raise ValueError("Complete screening and retrieval before drafting the article.")
@@ -406,7 +415,13 @@ def draft(article: Article, review: Review, analysis: Analysis, accepted_csv=Non
                 + keys[row["paper_id"]]
                 + r"} did not supply a separate estimate.\par"
             )
-    lines.extend([sensitivity(result), r"\section{Discussion and limitations}"])
+    lines.append(sensitivity(result))
+    bias = None
+    if bias_input:
+        bias = bias_table(bias_input, review, result, links, keys)
+        lines.append(bias["latex"])
+        warnings.extend(bias["warnings"])
+    lines.append(r"\section{Discussion and limitations}")
     if article.discussion:
         lines.append(tex(article.discussion) + r"\par")
     else:
@@ -433,8 +448,11 @@ def draft(article: Article, review: Review, analysis: Analysis, accepted_csv=Non
     files = {"main.tex": latex, "references.bib": references}
     if "search_csv" in selection:
         files["search-log.csv"] = selection["search_csv"]
+    if bias:
+        files["risk-of-bias.csv"] = bias["csv"]
     return {
         "files": files,
+        **({"risk_of_bias": bias["summary"]} if bias else {}),
         "counts": c,
         "k": result["k"],
         "pooled": pooled,

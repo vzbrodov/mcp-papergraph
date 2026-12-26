@@ -486,6 +486,7 @@ The [Markdown report](../examples/bias/report.md) groups reasons and page
 references by study. The [CSV](../examples/bias/ratings.csv) has one row
 per cited passage and one per pending judgment. Count judgments by study
 and domain. Ratings do not change screening decisions or study weights.
+You can [include the judgments and page citations in a review article](manuscripts.md#include-risk-of-bias-judgments).
 
 ## Run a meta-analysis
 

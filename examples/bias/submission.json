@@ -1,0 +1,26 @@
+{
+  "journal": "plos_one",
+  "authors": [
+    {
+      "name": "Mira Vale",
+      "affiliation": "Example Institute for Atmospheric Studies, Sample City, Example Country",
+      "contributions": "Conceptualization, methodology, writing \u2013 original draft"
+    },
+    {
+      "name": "Alex Reed",
+      "affiliation": "Example Institute for Atmospheric Studies, Sample City, Example Country",
+      "contributions": "Formal analysis, visualization, writing \u2013 review and editing"
+    }
+  ],
+  "corresponding_author": "Mira Vale",
+  "email": "mira.vale@example.org",
+  "short_title": "Nightly cooling in two fictional studies",
+  "contribution": "This demonstration links reviewer judgments to PDF pages from three simulated reports covering two fictional field studies.",
+  "prior_work": "The exercise illustrates an application of established inverse-variance methods to a fictional dataset. It provides no new observational evidence about the effect of clouds.",
+  "prior_contact": "No contact in this simulation.",
+  "suggested_editors": "No editors are proposed for this demonstration.",
+  "opposed_reviewers": "No exclusions are proposed for this demonstration.",
+  "funding": "Illustrative data only. No funding statement for a real study is represented.",
+  "competing_interests": "The authors and affiliations in this example are fictional.",
+  "data_availability": "All simulated study summaries are included in the example analysis.json file."
+}

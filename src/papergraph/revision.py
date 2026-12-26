@@ -6,6 +6,7 @@ from collections import Counter
 from difflib import unified_diff
 
 from .article import Article, probability
+from .article_bias import BiasInput
 from .article_figures import number
 from .latex import tex
 from .literature import plain
@@ -206,18 +207,20 @@ def revise(
     article: Article | None = None,
     accepted_csv: str | None = None,
     qualify_claims: bool = False,
+    *,
+    bias_input: BiasInput | None = None,
 ):
     """Return both versions, an edit log, a patch and fresh reviews. No files or TeX."""
     inputs = (review, analysis, references, article, accepted_csv)
     candidates = []
-    before = assess(latex, *inputs, edits=candidates)
+    before = assess(latex, *inputs, edits=candidates, bias_input=bias_input)
     blocked = sorted({f["code"] for f in before["findings"]} & BLOCKERS)
     if blocked:
         revised, changes = latex, []
     else:
         body, _ = document(latex)
         revised, changes = apply_edits(latex, body, candidates, before, qualify_claims)
-    after = assess(revised, *inputs)
+    after = assess(revised, *inputs, bias_input=bias_input)
 
     def unresolved(report):
         remaining = Counter(
@@ -246,6 +249,9 @@ def revise(
     }
     if references is not None:
         result["files"]["references.bib"] = references
+    if "bias_csv" in after:
+        result["files"]["risk-of-bias.csv"] = after.pop("bias_csv")
+        before.pop("bias_csv", None)
     result["markdown"] = markdown(result)
     return result
 

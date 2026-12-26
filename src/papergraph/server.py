@@ -17,6 +17,7 @@ from pydantic import Field
 
 from . import authors, bias, novelty, project, screening, semantic, submission, versions, watches
 from .article import Article, draft
+from .article_bias import BiasInput
 from .audit import audit
 from .bibliography import build
 from .evidence import DEFAULT_TOPICS, SearchMode, review, table
@@ -368,14 +369,18 @@ async def draft_review_article(
     analysis: Analysis,
     accepted_csv: Text | None = None,
     bibtex: Text | None = None,
+    bias_input: BiasInput | None = None,
 ) -> dict[str, Any]:
     """Draft an English LaTeX article offline. Give a title, objective, completed review and
     meta_analysis inputs. Use article.report_ids to choose among reports for the same study.
     Optional BibTeX supplies literal metadata. Keep fictional examples marked fictional.
     Return main.tex and references.bib, study links and warnings. No TeX is executed.
     Verify the sources and conclusions before using the draft.
+    Optional bias_input supplies pdfs and a reviewed plan to verify risk-of-bias citations.
     """
-    return await asyncio.to_thread(draft, article, review, analysis, accepted_csv, bibtex)
+    return await asyncio.to_thread(
+        draft, article, review, analysis, accepted_csv, bibtex, bias_input=bias_input
+    )
 
 
 @local_tool
@@ -386,14 +391,16 @@ async def peer_review_article(
     references: Text | None = None,
     article: Article | None = None,
     accepted_csv: Text | None = None,
+    bias_input: BiasInput | None = None,
 ) -> dict[str, Any]:
     """Review an edited English PaperGraph article offline. Supply the current main.tex
     and optionally references.bib as text, plus the original screening and synthesis inputs.
     Pass article for report choices and fictional labels. Refit the model and locate
     discrepancies and PRISMA 2020 candidate passages. Human review is still required.
+    Optional bias_input supplies pdfs and a reviewed plan to verify risk-of-bias citations.
     """
     return await asyncio.to_thread(
-        assess, latex, review, analysis, references, article, accepted_csv
+        assess, latex, review, analysis, references, article, accepted_csv, bias_input=bias_input
     )
 
 
@@ -406,14 +413,24 @@ async def revise_review_article(
     article: Article | None = None,
     accepted_csv: Text | None = None,
     qualify_claims: bool = False,
+    bias_input: BiasInput | None = None,
 ) -> dict[str, Any]:
     """Recheck and correct recognized PaperGraph draft fields using the peer_review_article
     inputs. Return original and revised LaTeX, a unified diff, edits and both reviews.
     Keep qualify_claims false unless the author wants cautious rewrites of supported
     discussion sentences. Inspect remaining findings. No file writes or TeX execution.
+    Optional bias_input supplies pdfs and a reviewed plan to verify risk-of-bias citations.
     """
     return await asyncio.to_thread(
-        revise, latex, review, analysis, references, article, accepted_csv, qualify_claims
+        revise,
+        latex,
+        review,
+        analysis,
+        references,
+        article,
+        accepted_csv,
+        qualify_claims,
+        bias_input=bias_input,
     )
 
 
@@ -426,14 +443,24 @@ async def prepare_submission_package(
     analysis: Analysis,
     submission: Submission,
     accepted_csv: Text | None = None,
+    bias_input: BiasInput | None = None,
 ) -> dict[str, Any]:
     """Prepare a journal manuscript, cover letter, figure sources and author checks offline.
     Use a PaperGraph draft, the current bibliography and the original analysis inputs.
     Choose plos_one or supply a custom journal profile. Use author-provided statements only.
     No TeX execution, file writes or submission. Always inspect blockers and author tasks.
+    Optional bias_input supplies pdfs and a reviewed plan to verify risk-of-bias citations.
     """
     return await asyncio.to_thread(
-        prepare, latex, references, article, review, analysis, submission, accepted_csv
+        prepare,
+        latex,
+        references,
+        article,
+        review,
+        analysis,
+        submission,
+        accepted_csv,
+        bias_input=bias_input,
     )
 
 

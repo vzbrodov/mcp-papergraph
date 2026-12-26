@@ -10,6 +10,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from .article import Article, draft
+from .article_bias import add_bias_option, read_bias
 from .meta_analysis import Analysis
 from .screening import Review
 
@@ -62,6 +63,7 @@ def main():
     parser.add_argument(
         "--pdf", action="store_true", help="Run pdfLaTeX and BibTeX on generated sources."
     )
+    add_bias_option(parser)
     args = parser.parse_args()
 
     def read(path):
@@ -74,6 +76,7 @@ def main():
             Analysis.model_validate_json(read(args.analysis)),
             read(args.accepted),
             read(args.bibtex),
+            bias_input=read_bias(args.bias),
         )
         args.output.mkdir(parents=True, exist_ok=False)
         files = result.pop("files")

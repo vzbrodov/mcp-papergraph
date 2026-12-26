@@ -1,0 +1,10 @@
+{
+  "outcome": "Nightly cooling",
+  "unit": "K",
+  "measure": "mean",
+  "model": "random",
+  "studies": [
+    {"study_id": "North Ridge", "n": 40, "mean": 3.2, "sd": 0.8},
+    {"study_id": "Coast", "n": 36, "mean": 2.8, "sd": 0.6}
+  ]
+}

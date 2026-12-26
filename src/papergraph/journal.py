@@ -10,6 +10,7 @@ from pydantic import Field, model_validator
 
 from . import prisma
 from .article import PREAMBLE, Article
+from .article_bias import BiasInput
 from .latex import CITE, tex
 from .literature import plain
 from .manuscript import IGNORE, blank
@@ -368,6 +369,8 @@ def prepare(
     analysis: Analysis,
     submission: Submission,
     accepted_csv: str | None = None,
+    *,
+    bias_input: BiasInput | None = None,
 ):
     """Prepare text files only. Never compile, upload or contact an editor."""
     sub = submission
@@ -375,7 +378,9 @@ def prepare(
     journal = PLOS if plos else sub.journal
     if article.authors and article.authors != [a.name for a in sub.authors]:
         raise ValueError("Reconcile the author names and order with article.json.")
-    checked = assess(latex, review, analysis, references, article, accepted_csv)
+    checked = assess(
+        latex, review, analysis, references, article, accepted_csv, bias_input=bias_input
+    )
     title = article.title
     if plos and not re.search(r"systematic review|meta-analysis", title, re.IGNORECASE):
         title += " — a systematic review and meta-analysis"
@@ -431,7 +436,7 @@ def prepare(
         required += ["prior_work", "prior_contact", "suggested_editors", "opposed_reviewers"]
         if r"\section*{Introduction}" not in body:
             blockers.append("Add an introduction to the manuscript.")
-        if r"\footnote" in body:
+        if re.search(r"\\footnote(?:mark|text)?\b", body):
             blockers.append("Move footnote content into the manuscript or references.")
         for author in sub.authors:
             if not author.contributions:
@@ -453,6 +458,14 @@ def prepare(
         tasks.insert(0, "Supply the original per-source search parameters and counts.")
     else:
         tasks.insert(0, "Supply the missing dated search log and complete search strategies.")
+    if "risk_of_bias" in checked:
+        output["checks/risk-of-bias.csv"] = checked["bias_csv"]
+        pending = checked["risk_of_bias"]["pending"]
+        if pending:
+            tasks.append(
+                f"Complete the {pending} pending risk-of-bias judgments in the source plan and regenerate the table."
+            )
+        tasks.append("Check the evidence and describe the assessment method and reviewer process.")
     if plos:
         tasks.extend(
             [
@@ -469,6 +482,7 @@ def prepare(
         "blockers": blockers,
         "tasks": tasks,
         "source_summary": checked["summary"],
+        **({"risk_of_bias": checked["risk_of_bias"]} if "risk_of_bias" in checked else {}),
         "files": output,
     }
     checklist(result)
