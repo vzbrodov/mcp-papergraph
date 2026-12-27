@@ -15,6 +15,7 @@ from .article_bias import add_bias_option, read_bias
 from .article_cli import compile_pdf
 from .journal import Submission, checklist, prepare
 from .meta_analysis import Analysis
+from .pdf import document_env
 from .screening import Review
 
 
@@ -33,7 +34,9 @@ def tiff(pdf):
             "-",
             str(prefix),
         ]
-        proc = subprocess.run(command, input=pdf, capture_output=True, check=False, timeout=90)
+        proc = subprocess.run(
+            command, input=pdf, capture_output=True, check=False, timeout=90, env=document_env()
+        )
         if proc.returncode:
             raise ValueError("Figure export failed. " + proc.stderr.decode(errors="replace")[-500:])
         data = prefix.with_suffix(".tif").read_bytes()
@@ -50,7 +53,12 @@ def render(result):
     output["cover-letter.pdf"] = letter
     if "plos2025.bst" in files:
         info = subprocess.run(
-            ["pdfinfo", "-"], input=letter, capture_output=True, check=False, timeout=30
+            ["pdfinfo", "-"],
+            input=letter,
+            capture_output=True,
+            check=False,
+            timeout=30,
+            env=document_env(),
         )
         if info.returncode:
             raise ValueError("Could not measure the cover letter.")

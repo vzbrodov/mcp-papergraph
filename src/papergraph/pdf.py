@@ -25,6 +25,36 @@ HEADING = re.compile(
 EQUATION = re.compile(r"\((\d{1,3}[a-z]?)\)\s*$")
 
 
+def document_env() -> dict[str, str]:
+    """Pass only system, locale and resource settings to Poppler and TeX."""
+    names = (
+        "PATH",
+        "HOME",
+        "TMPDIR",
+        "TMP",
+        "TEMP",
+        "LANG",
+        "LC_ALL",
+        "LC_CTYPE",
+        "SOURCE_DATE_EPOCH",
+        "XDG_CONFIG_HOME",
+        "XDG_CACHE_HOME",
+        "XDG_DATA_HOME",
+        "XDG_DATA_DIRS",
+        "FONTCONFIG_FILE",
+        "FONTCONFIG_PATH",
+        "TEXMFHOME",
+        "TEXMFLOCAL",
+        "SYSTEMROOT",
+        "WINDIR",
+        "USERPROFILE",
+        "APPDATA",
+        "LOCALAPPDATA",
+        "PROGRAMDATA",
+    )
+    return {name: os.environ[name] for name in names if name in os.environ}
+
+
 def folder() -> Path:
     value = os.getenv("PAPERGRAPH_PDF_DIR")
     if not value or not Path(value).is_absolute() or not Path(value).is_dir():
@@ -184,7 +214,11 @@ def convert(filename: str, program: str, options: list[str]) -> bytes:
         # Stop a large output before buffering the complete document in memory.
         limit = MAX_TEXT if program == "pdftotext" else 8 * 1024 * 1024
         with subprocess.Popen(
-            [executable, *options], stdin=stream, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+            [executable, *options],
+            stdin=stream,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            env=document_env(),
         ) as process:
             timer = Timer(20, process.kill)
             timer.start()

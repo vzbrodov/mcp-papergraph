@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -12,6 +11,7 @@ from pydantic import ValidationError
 from .article import Article, draft
 from .article_bias import add_bias_option, read_bias
 from .meta_analysis import Analysis
+from .pdf import document_env
 from .screening import Review
 
 
@@ -28,7 +28,7 @@ def compile_pdf(files, *, bibliography=True):
             "main.tex",
         ]
         env = {
-            **os.environ,
+            **document_env(),
             "TEXMFVAR": str(work / "texmf-var"),
             "openin_any": "p",
             "openout_any": "p",

@@ -79,3 +79,10 @@ Opening papers, comparing arXiv versions, checking earlier work, checking claims
 running `--check-pdf` can download PDFs. Only [saved watches](search.md#watch-for-new-papers)
 keep a local search history. The key check runs locally.
 Your AI app may keep a copy of the chat.
+
+PaperGraph passes a limited set of system, language and resource settings
+to Poppler, pdfLaTeX and BibTeX. These programs do not inherit library
+API keys, the Crossref contact email or PaperGraph folder settings through
+the environment. They still run with your account's file permissions.
+Only compile LaTeX files you trust. Keep local MCP configuration files
+private because they can contain absolute paths to your folders.

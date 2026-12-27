@@ -13,6 +13,12 @@ build/
 .env.*
 *.key
 *.pem
+*.p12
+*.pfx
+.aws/
+.private/
+.mcp.json
+.claude/
 .codex/
 .agents/
 .idea/
