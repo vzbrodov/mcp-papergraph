@@ -171,30 +171,51 @@ def numerical_checks(text, result, counts, add, capture=None):
 WEIGHT = re.compile(r"(\\cite(?:\[[^]\n]*\])?\{(Report\d+)\}[^&\n]*&[^&\n]+&\s*)" + NUMBER + r"\\%")
 
 
-def compare_blocks(body, expected, weights, add, edits=None):
-    """A layout edit can change the source too. Flag differences for inspection."""
-    actual = list(BLOCK.finditer(body))
-    wanted = list(BLOCK.finditer(expected))
-    checked = []
-    last_figure = next((m for m in reversed(wanted) if m[1] == "tikzpicture"), None)
+def block_pairs(actual, wanted, add):
+    """Match ordinary blocks by position and the risk of bias table by its unique label."""
     for left, right in zip_longest(actual, wanted):
-        if right and right[1] == "tikzpicture":
-            label = "Selection diagram" if right is wanted[0] else "Forest plot"
-            if right is last_figure:
-                label = "Funnel plot"
-        elif right and LABEL in right[0]:
-            label = "Risk of bias table"
-        elif right:
-            label = "Sensitivity table" if "Omitted study" in right[0] else "Study table"
-        else:
-            label = "Additional figure or table"
-        if not left or not right or left[1] != right[1]:
+        if (
+            not left
+            or not right
+            or left[1] != right[1]
+            or (LABEL in left[0]) != (LABEL in right[0])
+        ):
             add(
                 "unchecked",
                 "block_structure",
                 "The table or TikZ sequence changed. Compare the figures and tables manually.",
             )
             break
+        if LABEL not in right[0]:
+            yield left, right
+
+    if bias := next((m for m in wanted if LABEL in m[0]), None):
+        tables = [m for m in actual if m[1] == "longtable" and LABEL in m[0]]
+        if len(tables) == 1:
+            yield tables[0], bias
+        else:
+            add(
+                "fix",
+                "bias_table_changed",
+                "Restore a single risk of bias table with its original label.",
+            )
+
+
+def compare_blocks(body, expected, weights, add, edits=None):
+    """A layout edit can change the source too. Flag differences for inspection."""
+    actual = list(BLOCK.finditer(body))
+    wanted = list(BLOCK.finditer(expected))
+    checked = []
+    last_figure = next((m for m in reversed(wanted) if m[1] == "tikzpicture"), None)
+    for left, right in block_pairs(actual, wanted, add):
+        if right[1] == "tikzpicture":
+            label = "Selection diagram" if right is wanted[0] else "Forest plot"
+            if right is last_figure:
+                label = "Funnel plot"
+        elif LABEL in right[0]:
+            label = "Risk of bias table"
+        else:
+            label = "Sensitivity table" if "Omitted study" in right[0] else "Study table"
         line = body.count("\n", 0, left.start()) + 1
         same = left[0].split() == right[0].split()
         checked.append({"name": label, "line": line, "status": "match" if same else "changed"})

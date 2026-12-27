@@ -8,7 +8,7 @@ from unittest.mock import patch
 from mcp import Client
 
 from papergraph.article import Article, draft
-from papergraph.article_bias import BiasInput, read_bias
+from papergraph.article_bias import LABEL, BiasInput, read_bias
 from papergraph.bias import Plan
 from papergraph.journal import Submission, prepare
 from papergraph.meta_analysis import Analysis
@@ -123,6 +123,36 @@ class ManuscriptBias(unittest.TestCase):
                     {(f["code"], f["level"]) for f in result["after"]["findings"]},
                 )
                 self.assertIn("required corrections", self.package(changed)["markdown"])
+
+    def test_missing_diagram_does_not_hide_a_changed_rating(self):
+        text = self.tex.replace("tikzpicture", "externalfigure", 2)
+        for rating, status in [("Low", "match"), ("High", "changed")]:
+            with self.subTest(rating=rating):
+                edited = text.replace("& Low &", f"& {rating} &", 1)
+                report = assess(edited, REVIEW, ANALYSIS, self.bib, ARTICLE, bias_input=self.bias)
+                findings = {f["code"]: f for f in report["findings"]}
+                self.assertIn("block_structure", findings)
+                self.assertEqual(report["blocks"][-1]["name"], "Risk of bias table")
+                self.assertEqual(report["blocks"][-1]["status"], status)
+                if status == "changed":
+                    finding = findings["bias_table_changed"]
+                    self.assertEqual(finding["level"], "fix")
+                    self.assertIn("& High &", edited.splitlines()[finding["line"] - 1])
+                else:
+                    self.assertNotIn("bias_table_changed", findings)
+
+    def test_missing_or_duplicate_table_label_requires_correction(self):
+        duplicate = rf"\begin{{longtable}}{{l}}{LABEL}\end{{longtable}}"
+        for edited in (
+            self.tex.replace(LABEL, ""),
+            self.tex.replace(r"\end{document}", duplicate + r"\end{document}"),
+        ):
+            report = assess(edited, REVIEW, ANALYSIS, self.bib, ARTICLE, bias_input=self.bias)
+            self.assertIn(
+                ("bias_table_changed", "fix"),
+                {(f["code"], f["level"]) for f in report["findings"]},
+            )
+            self.assertNotIn("Risk of bias table", {b["name"] for b in report["blocks"]})
 
     def test_journal_keeps_working_file_and_distinguishes_footnotes_from_font_size(self):
         result = self.package(self.tex)
