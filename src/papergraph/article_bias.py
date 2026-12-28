@@ -18,13 +18,15 @@ class BiasInput(Input):
     plan: Plan
 
 
-def add_bias_option(parser):
+def add_bias_option(parser, *, repeat=False):
     parser.add_argument(
         "--bias",
+        action="append" if repeat else "store",
         nargs=2,
         type=Path,
         metavar=("PDFS.json", "PLAN.json"),
-        help="Recheck risk-of-bias judgments using the PDF map and reviewed plan.",
+        help="Recheck risk-of-bias judgments using the PDF map and reviewed plan."
+        + (" Repeat for each batch." if repeat else ""),
     )
 
 
@@ -38,8 +40,7 @@ def read_bias(paths):
     )
 
 
-def bias_table(inputs: BiasInput, review, result, links, keys):
-    """Use the synthesis order. Missing assessments remain pending in both outputs."""
+def synthesis_files(inputs: BiasInput, result):
     plan = inputs.plan
     if (plan.outcome, plan.timepoint) != (result["outcome"], result["timepoint"] or None):
         raise ValueError("Match the bias plan's outcome and timepoint to this synthesis.")
@@ -48,12 +49,22 @@ def bias_table(inputs: BiasInput, review, result, links, keys):
         source = study.get("source")
         if source and source["paper_id"] in files and files[source["paper_id"]] != source["file"]:
             raise ValueError("Use the same PDF for extraction and risk-of-bias assessment.")
-    checked = assess(review, inputs.pdfs, plan)
-    if set(checked["studies"]) - links.keys():
+    return files
+
+
+def check_study_links(studies, links, files):
+    if set(studies) - links.keys():
         raise ValueError("Assess only studies contributing to this synthesis.")
-    if any(links[name] not in files for name in checked["studies"]):
+    if any(links[name] not in files for name in studies):
         raise ValueError("Include the report selected for each assessed study in the PDF map.")
 
+
+def bias_table(inputs: BiasInput, review, result, links, keys):
+    """Use the synthesis order. Missing assessments remain pending in both outputs."""
+    plan = inputs.plan
+    files = synthesis_files(inputs, result)
+    checked = assess(review, inputs.pdfs, plan)
+    check_study_links(checked["studies"], links, files)
     rows = {(r["study_id"], r["domain"]): r for r in checked["rows"]}
     total = len(links) * len(plan.domains)
     recorded = len(plan.judgments)

@@ -61,10 +61,13 @@ class Passage(Input):
     offset: int | None = Field(default=None, ge=0, le=MAX_TEXT, strict=True)
 
 
+Rating = Literal["low", "some_concerns", "high", "unclear"]
+
+
 class Judgment(Input):
     study_id: Name
     domain: Name
-    rating: Literal["low", "some_concerns", "high", "unclear"]
+    rating: Rating
     reason: str = Field(min_length=1, max_length=1000)
     evidence: list[Passage] = Field(min_length=1, max_length=5)
 
@@ -146,18 +149,24 @@ def verify(reference, study, reports):
 
 def load_reports(review: Review, pdfs: PDFs):
     """Read a single snapshot of the included reports for all reviewers."""
-    request = Request(pdfs=pdfs)
-    files = {canonical(k): v for k, v in request.pdfs.items()}
     selection = screen(review.dataset, review.criteria, review.decisions)
     included = {r["paper_id"]: r for r in selection["rows"] if r["action"] == "include"}
+    studies, reports, issues = read_batch(included, pdfs)
+    warnings = []
+    if selection["pending"]:
+        warnings.append("Screening is still in progress.")
+    if omitted := included.keys() - reports.keys():
+        warnings.append(f"{len(omitted)} included reports are outside this PDF batch.")
+    return studies, reports, warnings + issues
+
+
+def read_batch(included, pdfs):
+    request = Request(pdfs=pdfs)
+    files = {canonical(k): v for k, v in request.pdfs.items()}
     if files.keys() - included.keys():
         raise ValueError("Map PDFs only to included, retained reports.")
     studies = list(dict.fromkeys(included[k]["study_id"] for k in files))
     warnings = []
-    if selection["pending"]:
-        warnings.append("Screening is still in progress.")
-    if omitted := included.keys() - files.keys():
-        warnings.append(f"{len(omitted)} included reports are outside this PDF batch.")
     reports = {}
     for key, filename in files.items():
         study = included[key]["study_id"]

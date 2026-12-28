@@ -20,6 +20,7 @@ from .article import Article, draft
 from .article_bias import BiasInput
 from .audit import audit
 from .bias_reconciliation import reconcile_bias
+from .bias_sensitivity import Batches, BiasRule, sensitivity
 from .bibliography import build
 from .evidence import DEFAULT_TOPICS, SearchMode, review, table
 from .extraction import Outcomes, PDFs, Request, extract
@@ -361,6 +362,23 @@ async def meta_diagnostics(
     Never infer publication bias or exclude a study from these diagnostics alone.
     """
     return await asyncio.to_thread(diagnose, analysis, accepted_csv)
+
+
+@server.tool(annotations=local)
+async def bias_sensitivity(
+    analysis: Analysis,
+    review: screening.Review,
+    rule: BiasRule,
+    assessments: Batches,
+    accepted_csv: Text | None = None,
+) -> dict[str, Any]:
+    """Compare a meta-analysis with a risk-of-bias sensitivity refit offline.
+    Use only reviewer-specified domains and omit_ratings. A match in any selected domain
+    omits that study from the refit only. Supply batches of pdfs and reviewed or joint plans.
+    Recheck PDF passages. Missing selected judgments prevent the refit. Inspect status and reason.
+    Return the main analysis, refit, change, evidence CSV and refit forest plot when available.
+    """
+    return await pdf_task(sensitivity, analysis, review, rule, assessments, accepted_csv)
 
 
 @local_tool

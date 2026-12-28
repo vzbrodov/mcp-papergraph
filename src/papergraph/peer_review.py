@@ -7,13 +7,13 @@ from decimal import Decimal
 from itertools import zip_longest
 
 from . import prisma
-from .article import Article, link_reports, selection_methods, sensitivity, statistics, study_table
+from .article import Article, selection_methods, sensitivity, statistics, study_table
 from .article_bias import LABEL, BiasInput, bias_table
 from .article_figures import forest
 from .latex import check, tex
 from .literature import plain
 from .manuscript import IGNORE, blank, entries, paper_id
-from .meta_analysis import Analysis
+from .meta_analysis import Analysis, link_reports
 from .meta_diagnostics import diagnose
 from .screening import Review, canonical, screen
 

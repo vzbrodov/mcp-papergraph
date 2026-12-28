@@ -1,0 +1,46 @@
+{
+  "outcome": "Nightly cooling",
+  "timepoint": "Summer",
+  "reviewer": "Example panel (fictional)",
+  "judgments": [
+    {
+      "study_id": "Alder Valley",
+      "domain": "Measurement",
+      "rating": "low",
+      "reason": "The same calibrated device measured both groups throughout the study.",
+      "evidence": [
+        {
+          "paper_id": "local:AlderValley",
+          "page": 1,
+          "quote": "One calibrated sensor recorded all nights."
+        }
+      ]
+    },
+    {
+      "study_id": "Beacon Hill",
+      "domain": "Measurement",
+      "rating": "low",
+      "reason": "Both groups used the same instrument.",
+      "evidence": [
+        {
+          "paper_id": "local:BeaconHill",
+          "page": 1,
+          "quote": "Both groups used the same thermometer."
+        }
+      ]
+    },
+    {
+      "study_id": "Cedar Point",
+      "domain": "Measurement",
+      "rating": "high",
+      "reason": "The probe was heated in one group only. Its response to cooling could differ between groups.",
+      "evidence": [
+        {
+          "paper_id": "local:CedarPoint",
+          "page": 1,
+          "quote": "Only clear nights used the heated probe."
+        }
+      ]
+    }
+  ]
+}

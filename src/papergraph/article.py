@@ -8,10 +8,10 @@ from .article_bias import BiasInput, bias_table
 from .article_figures import ci, flow, forest, funnel, number
 from .latex import check, tex
 from .manuscript import entries, paper_id
-from .meta_analysis import Analysis
+from .meta_analysis import Analysis, link_reports
 from .meta_diagnostics import diagnose
 from .records import identifier
-from .screening import Input, Name, Review, canonical, group_records, screen
+from .screening import Input, Name, Review, group_records, screen
 from .verify import PaperID
 
 
@@ -46,32 +46,6 @@ METHODS = r"""@article{PRISMA2020,
   journal = {BMJ}, volume = {315}, pages = {629--634}, year = {1997},
   doi = {10.1136/bmj.315.7109.629}, note = {doi:10.1136/bmj.315.7109.629}
 }"""
-
-
-def link_reports(report_ids, selected, result):
-    by_study = defaultdict(list)
-    for row in selected:
-        by_study[row["study_id"]].append(row["paper_id"])
-    if report_ids.keys() - {s["study_id"] for s in result["studies"]}:
-        raise ValueError("Give report_ids only for studies in the analysis.")
-    links = {}
-    for study in result["studies"]:
-        name = study["study_id"]
-        choices = by_study[name]
-        if not choices:
-            raise ValueError(f"No included report for study {name}.")
-        source = study.get("source", {}).get("paper_id")
-        if name in report_ids:
-            chosen = canonical(report_ids[name])
-            if source and source != chosen:
-                raise ValueError(f"The report for {name} conflicts with the extraction CSV.")
-            source = chosen
-        if not source and len(choices) > 1:
-            raise ValueError(f"Choose the report for {name} in report_ids.")
-        if source and source not in choices:
-            raise ValueError(f"Use an included report belonging to study {name}.")
-        links[name] = source or choices[0]
-    return links
 
 
 def bibliography(review, selected, bibtex, warnings):

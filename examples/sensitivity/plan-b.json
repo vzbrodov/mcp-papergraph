@@ -1,0 +1,46 @@
+{
+  "outcome": "Nightly cooling",
+  "timepoint": "Summer",
+  "reviewer": "Example panel (fictional)",
+  "judgments": [
+    {
+      "study_id": "Dune Station",
+      "domain": "Measurement",
+      "rating": "some_concerns",
+      "reason": "The report does not say whether the replacement changed readings or how the two groups were distributed across the summer.",
+      "evidence": [
+        {
+          "paper_id": "local:DuneStation",
+          "page": 1,
+          "quote": "We replaced the sensor halfway through the summer."
+        }
+      ]
+    },
+    {
+      "study_id": "East Marsh",
+      "domain": "Measurement",
+      "rating": "high",
+      "reason": "Only one group used a sensor with unknown calibration.",
+      "evidence": [
+        {
+          "paper_id": "local:EastMarsh",
+          "page": 1,
+          "quote": "Only cloudy nights used the uncalibrated backup sensor."
+        }
+      ]
+    },
+    {
+      "study_id": "Fir Lake",
+      "domain": "Measurement",
+      "rating": "low",
+      "reason": "The automated recorder and recording schedule were common to both groups.",
+      "evidence": [
+        {
+          "paper_id": "local:FirLake",
+          "page": 1,
+          "quote": "One automated recorder logged every night."
+        }
+      ]
+    }
+  ]
+}

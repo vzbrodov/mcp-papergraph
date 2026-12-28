@@ -232,6 +232,7 @@ class Libraries(unittest.IsolatedAsyncioTestCase):
                     "reconcile_risk_of_bias",
                     "meta_analysis",
                     "meta_diagnostics",
+                    "bias_sensitivity",
                     "draft_review_article",
                     "peer_review_article",
                     "revise_review_article",

@@ -12,6 +12,7 @@
 - [Compare risk-of-bias assessments](#compare-risk-of-bias-assessments)
 - [Run a meta-analysis](#run-a-meta-analysis)
 - [Check sensitivity and funnel asymmetry](#check-sensitivity-and-funnel-asymmetry)
+- [Check sensitivity to risk of bias](#check-sensitivity-to-risk-of-bias)
 
 Run terminal examples from the [local project folder](setup.md#quick-start) unless a step says otherwise.
 
@@ -535,6 +536,7 @@ the North Ridge selection question. Both reviewers rated selection at Coast
 as `unclear`, but their reasons differ. The joint plan leaves that question
 open. Use `--format json` for both sets of verified passages or `--format svg`
 for the joint ratings. In the CSV, `@` marks the character offset on the PDF page.
+Use the joint plan to [check how the ratings affect a pooled estimate](#check-sensitivity-to-risk-of-bias).
 
 ## Run a meta-analysis
 
@@ -670,3 +672,71 @@ their own standard errors. Inspect protocols, registrations and missing
 outcomes before judging publication bias. A symmetric plot or a large
 p-value cannot rule it out. See the
 [Cochrane Handbook on missing evidence](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-13).
+
+## Check sensitivity to risk of bias
+
+> Keep all six studies in the main analysis. For a second estimate, omit
+> studies rated high for measurement bias. Show both intervals, the change
+> in the estimate and the PDF pages behind each rating.
+
+Choose the rule before inspecting the results. In the fictional
+[six-study analysis](../examples/meta/analysis.json), the reviewers flagged
+two reports that used different instruments for cloudy and clear nights.
+The [comparison](../examples/sensitivity/report.md) shows how much these
+studies contribute to the pooled difference.
+
+| Analysis | Studies | Cloudy minus clear | 95% CI |
+| --- | ---: | ---: | ---: |
+| Main | 6 | −0.489 K | −0.780 to −0.197 K |
+| Without Cedar Point and East Marsh | 4 | −0.293 K | −0.518 to −0.068 K |
+
+The estimate moves 0.196 K toward zero. The change alone cannot tell us
+whether the instruments biased the result. Keep both estimates and explain
+the rule. With four studies, the interval may be too narrow.
+
+![Four fictional studies remain in the sensitivity analysis. The pooled difference is −0.293 K.](../examples/sensitivity/refit.svg)
+
+Call `bias_sensitivity` with the original `analysis`, optional `accepted_csv`,
+completed screening `review`, `assessments` and an explicit `rule`.
+The [example rule](../examples/sensitivity/rule.json) selects one domain.
+
+```json
+{"domains": ["Measurement"], "omit_ratings": ["high"]}
+```
+
+- Give 1–20 assessment batches. Each has `pdfs` and a reviewed or
+  [joint plan](#compare-risk-of-bias-assessments) in `plan`. Map up to five
+  included reports per batch. Keep each study's reports together and
+  include the report that supplied its estimate. Use the same outcome,
+  time point and selected domain definitions across batches.
+- For direct estimates with multiple reports per study, add `report_ids`
+  to the rule, for example `{"North Ridge": "local:north"}`. With a CSV,
+  the selected report and file must match the extraction.
+- One matching rating in any selected domain omits the study once from
+  the refit. Ratings are `low`, `some_concerns`, `high` and `unclear`.
+  A missing judgment stays pending. If any selected judgment is pending,
+  no study matches or fewer than two would remain, the tool returns the
+  main analysis with `status` set to `skipped` and explains why in `reason`.
+  A quotation that fails verification stops the calculation.
+
+**Run the example locally.** Build six one-page PDFs with pdfLaTeX and
+Poppler, then pass the [first](../examples/sensitivity/plan-a.json) and
+[second](../examples/sensitivity/plan-b.json) batches together.
+
+```sh
+mkdir -p dist/sensitivity/pdfs
+pdflatex -no-shell-escape -halt-on-error -output-directory=dist/sensitivity examples/sensitivity/reports.tex
+export PAPERGRAPH_PDF_DIR="$PWD/dist/sensitivity/pdfs"
+pdfseparate dist/sensitivity/reports.pdf "$PAPERGRAPH_PDF_DIR/report-%d.pdf"
+uv run --no-sync papergraph-meta examples/meta/analysis.json \
+  --bias-sensitivity examples/article/review.json examples/sensitivity/rule.json \
+  --bias examples/sensitivity/pdfs-a.json examples/sensitivity/plan-a.json \
+  --bias examples/sensitivity/pdfs-b.json examples/sensitivity/plan-b.json
+```
+
+The refit uses the original model and recomputes weights, the 95% interval
+and heterogeneity. `change` is the refit estimate minus the main estimate.
+Use `--format json` for both fits and verified passages, `--format svg` for
+the refit forest plot or `--format csv` for the [audit table](../examples/sensitivity/audit.csv).
+Each CSV row covers one study and domain. Study weights repeat across
+domains. The screening decisions and primary analysis stay unchanged.

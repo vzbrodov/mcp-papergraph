@@ -75,6 +75,32 @@ class Analysis(Input):
         return self
 
 
+def link_reports(report_ids, selected, result):
+    by_study = defaultdict(list)
+    for row in selected:
+        by_study[row["study_id"]].append(row["paper_id"])
+    if report_ids.keys() - {s["study_id"] for s in result["studies"]}:
+        raise ValueError("Give report_ids only for studies in the analysis.")
+    links = {}
+    for study in result["studies"]:
+        name = study["study_id"]
+        choices = by_study[name]
+        if not choices:
+            raise ValueError(f"No included report for study {name}.")
+        source = study.get("source", {}).get("paper_id")
+        if name in report_ids:
+            chosen = canonical(report_ids[name])
+            if source and source != chosen:
+                raise ValueError(f"The report for {name} conflicts with the extraction CSV.")
+            source = chosen
+        if not source and len(choices) > 1:
+            raise ValueError(f"Choose the report for {name} in report_ids.")
+        if source and source not in choices:
+            raise ValueError(f"Use an included report belonging to study {name}.")
+        links[name] = source or choices[0]
+    return links
+
+
 def accepted_studies(plan, text):
     if plan.measure == "estimate":
         raise ValueError("Enter precomputed estimates and standard errors in studies.")

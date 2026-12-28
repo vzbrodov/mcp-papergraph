@@ -1,0 +1,36 @@
+\documentclass{article}
+\newcommand{\survey}[4]{%
+  \section*{#1}
+  Fictional summer field survey for testing PaperGraph.
+  \section*{Methods}
+  #2
+  \section*{Nightly cooling}
+  Cloudy nights: #3.\par
+  Clear nights: #4.
+  \clearpage}
+\begin{document}
+\survey{Alder Valley}
+  {One calibrated sensor recorded all nights.}
+  {36 nights, mean 2.7 K, SD 1.0 K}
+  {40 nights, mean 3.2 K, SD 0.8 K}
+\survey{Beacon Hill}
+  {Both groups used the same thermometer.}
+  {25 nights, mean 2.9 K, SD 1.2 K}
+  {30 nights, mean 3.1 K, SD 1.1 K}
+\survey{Cedar Point}
+  {Only clear nights used the heated probe.}
+  {80 nights, mean 2.3 K, SD 0.9 K}
+  {82 nights, mean 3.1 K, SD 1.0 K}
+\survey{Dune Station}
+  {We replaced the sensor halfway through the summer.}
+  {44 nights, mean 3.0 K, SD 0.8 K}
+  {51 nights, mean 3.3 K, SD 0.9 K}
+\survey{East Marsh}
+  {Only cloudy nights used the uncalibrated backup sensor.}
+  {55 nights, mean 2.5 K, SD 1.1 K}
+  {50 nights, mean 3.4 K, SD 0.8 K}
+\survey{Fir Lake}
+  {One automated recorder logged every night.}
+  {29 nights, mean 3.1 K, SD 1.4 K}
+  {33 nights, mean 3.0 K, SD 1.0 K}
+\end{document}

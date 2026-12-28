@@ -1,0 +1,4 @@
+{
+  "domains": ["Measurement"],
+  "omit_ratings": ["high"]
+}
