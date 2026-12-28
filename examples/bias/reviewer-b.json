@@ -1,0 +1,76 @@
+{
+  "outcome": "Nightly cooling",
+  "domains": {
+    "Selection": {
+      "question": "Could the choice of nights or sites distort the estimate?",
+      "terms": [
+        "sample",
+        "sites",
+        "excluded"
+      ]
+    },
+    "Measurement": {
+      "question": "Were temperature readings taken consistently across nights?",
+      "terms": [
+        "thermometers",
+        "instruments",
+        "temperature logs"
+      ]
+    },
+    "Missing data": {
+      "question": "Could missing temperature readings affect the estimate?",
+      "terms": [
+        "missing",
+        "incomplete",
+        "imputed"
+      ]
+    }
+  },
+  "reviewer": "Second reviewer (fictional)",
+  "judgments": [
+    {
+      "study_id": "North Ridge",
+      "domain": "Selection",
+      "rating": "unclear",
+      "reason": "The number of summer nights alone does not tell us how those nights were chosen.",
+      "evidence": [
+        {
+          "paper_id": "local:north",
+          "page": 1,
+          "quote": "The summer sample included 40 nights."
+        }
+      ]
+    },
+    {
+      "study_id": "North Ridge",
+      "domain": "Measurement",
+      "rating": "low",
+      "reason": "Paired readings at dusk and dawn and reuse of the same instruments reduce the chance of a seasonal change in measurement method.",
+      "evidence": [
+        {
+          "paper_id": "local:north",
+          "page": 1,
+          "quote": "We used paired thermometers at dusk and dawn."
+        },
+        {
+          "paper_id": "local:followup",
+          "page": 1,
+          "quote": "We used the same instruments in winter."
+        }
+      ]
+    },
+    {
+      "study_id": "Coast",
+      "domain": "Selection",
+      "rating": "unclear",
+      "reason": "The 36 nights could be consecutive or selected to favor particular weather conditions.",
+      "evidence": [
+        {
+          "paper_id": "local:coast",
+          "page": 1,
+          "quote": "The final sample included 36 nights."
+        }
+      ]
+    }
+  ]
+}

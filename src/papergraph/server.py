@@ -19,6 +19,7 @@ from . import authors, bias, novelty, project, screening, semantic, submission, 
 from .article import Article, draft
 from .article_bias import BiasInput
 from .audit import audit
+from .bias_reconciliation import reconcile_bias
 from .bibliography import build
 from .evidence import DEFAULT_TOPICS, SearchMode, review, table
 from .extraction import Outcomes, PDFs, Request, extract
@@ -758,6 +759,23 @@ async def assess_risk_of_bias(
     No automatic ratings, overall score or changes to screening decisions.
     """
     return await pdf_task(bias.assess, review, pdfs, plan)
+
+
+@server.tool(annotations=local)
+async def reconcile_risk_of_bias(
+    review: screening.Review,
+    pdfs: PDFs,
+    reviewer_a: bias.Plan,
+    reviewer_b: bias.Plan,
+    resolutions: bias.Plan | None = None,
+) -> dict[str, Any]:
+    """Compare two named reviewers' risk-of-bias plans for the same result offline.
+    Check both sets of PDF quotations. Show differences in ratings, reasons and passages.
+    Supply resolutions only for disputed judgments explicitly settled by the reviewers.
+    Missing or disputed judgments stay pending. Reuse the returned plan with assess_risk_of_bias
+    or in a manuscript's bias_input. The CSV compares both reviews and the SVG shows joint ratings.
+    """
+    return await pdf_task(reconcile_bias, review, pdfs, reviewer_a, reviewer_b, resolutions)
 
 
 @server.tool(annotations=local)

@@ -9,6 +9,7 @@
 - [Compare two independent reviews](#compare-two-independent-reviews)
 - [Extract study data from PDFs](#extract-study-data-from-pdfs)
 - [Assess risk of bias](#assess-risk-of-bias)
+- [Compare risk-of-bias assessments](#compare-risk-of-bias-assessments)
 - [Run a meta-analysis](#run-a-meta-analysis)
 - [Check sensitivity and funnel asymmetry](#check-sensitivity-and-funnel-asymmetry)
 
@@ -487,6 +488,53 @@ references by study. The [CSV](../examples/bias/ratings.csv) has one row
 per cited passage and one per pending judgment. Count judgments by study
 and domain. Ratings do not change screening decisions or study weights.
 You can [include the judgments and page citations in a review article](manuscripts.md#include-risk-of-bias-judgments).
+
+## Compare risk-of-bias assessments
+
+> Compare our independent assessments. Show me where the ratings agree
+> but the reasons or passages differ. Keep those questions open until we
+> send you our joint decisions.
+
+Give each reviewer a copy of the same [blank plan](../examples/bias/plan.json).
+Use distinct reviewer labels and keep the outcome, time point, questions and
+search terms the same. Collect the two assessments separately. PaperGraph
+cannot verify who filled them in.
+
+Call `reconcile_risk_of_bias` with the screening `review`, the shared `pdfs`
+map and the two completed plans as `reviewer_a` and `reviewer_b`. It checks
+each quotation against the PDF, including passages cited by only one reviewer.
+Each study and domain contributes one row, even when a study has several reports.
+
+| Status | What goes into the joint plan |
+| --- | --- |
+| `agreed` | Both reviewers gave the same rating, reason and set of verified passages. The judgment carries over. |
+| `conflict` | At least one field differs. The judgment stays pending. |
+| `incomplete` | One or both reviewers left the judgment blank. Complete the original plans first. |
+| `resolved` | The joint plan uses the reviewers' explicit resolution. The comparison retains both original judgments. |
+
+To settle a conflict, use a third copy of the blank plan. Identify the
+person or panel in `reviewer` and add only the disputed judgments you have
+settled, each with a rating, reason and PDF evidence. Pass this plan as
+`resolutions` alongside the two original plans. Keep the full JSON result
+for the decision history. Reuse its `plan` with `assess_risk_of_bias` or as
+`bias_input.plan` in the [article workflow](manuscripts.md#include-risk-of-bias-judgments).
+
+**Try the fictional example.** Use the [same three PDFs](#extract-study-data-from-pdfs)
+and `PAPERGRAPH_PDF_DIR` as above. Compare [reviewer A](../examples/bias/reviewed.json)
+and [reviewer B](../examples/bias/reviewer-b.json), then apply the
+[panel's decision](../examples/bias/resolutions.json).
+
+```sh
+cd examples/bias
+uv run --no-sync papergraph-bias ../screening/review.json ../extraction/pdfs.json reviewed.json --compare reviewer-b.json --format csv > comparison.csv
+uv run --no-sync papergraph-bias ../screening/review.json ../extraction/pdfs.json reviewed.json --compare reviewer-b.json --resolutions resolutions.json --format plan > joint.json
+```
+
+In the [comparison report](../examples/bias/comparison.md), the panel settled
+the North Ridge selection question. Both reviewers rated selection at Coast
+as `unclear`, but their reasons differ. The joint plan leaves that question
+open. Use `--format json` for both sets of verified passages or `--format svg`
+for the joint ratings. In the CSV, `@` marks the character offset on the PDF page.
 
 ## Run a meta-analysis
 

@@ -144,7 +144,8 @@ def verify(reference, study, reports):
     }
 
 
-def assess(review: Review, pdfs: PDFs, plan: Plan) -> dict:
+def load_reports(review: Review, pdfs: PDFs):
+    """Read a single snapshot of the included reports for all reviewers."""
     request = Request(pdfs=pdfs)
     files = {canonical(k): v for k, v in request.pdfs.items()}
     selection = screen(review.dataset, review.criteria, review.decisions)
@@ -152,16 +153,12 @@ def assess(review: Review, pdfs: PDFs, plan: Plan) -> dict:
     if files.keys() - included.keys():
         raise ValueError("Map PDFs only to included, retained reports.")
     studies = list(dict.fromkeys(included[k]["study_id"] for k in files))
-    judgments = {(j.study_id, j.domain): j for j in plan.judgments}
-    if any(study not in studies for study, _ in judgments):
-        raise ValueError("Use only study IDs represented in this batch.")
     warnings = []
     if selection["pending"]:
         warnings.append("Screening is still in progress.")
     if omitted := included.keys() - files.keys():
         warnings.append(f"{len(omitted)} included reports are outside this PDF batch.")
     reports = {}
-    matches = defaultdict(list)
     for key, filename in files.items():
         study = included[key]["study_id"]
         reports[key] = {"study_id": study, "file": filename, "pages": []}
@@ -175,7 +172,29 @@ def assess(review: Review, pdfs: PDFs, plan: Plan) -> dict:
             warnings.append(f"{key} — {message}")
             continue
         reports[key]["pages"] = pages
-        for name, hits in candidates(pages, plan.domains).items():
+    return studies, reports, warnings
+
+
+def checked_judgments(plan: Plan, studies, reports):
+    checked = {}
+    for entry in plan.judgments:
+        if entry.study_id not in studies:
+            raise ValueError("Use only study IDs represented in this batch.")
+        checked[entry.study_id, entry.domain] = {
+            "rating": entry.rating,
+            "reason": entry.reason,
+            "evidence": [verify(ref, entry.study_id, reports) for ref in entry.evidence],
+        }
+    return checked
+
+
+def assess(review: Review, pdfs: PDFs, plan: Plan) -> dict:
+    studies, reports, warnings = load_reports(review, pdfs)
+    judgments = checked_judgments(plan, studies, reports)
+    matches = defaultdict(list)
+    for key, report in reports.items():
+        study = report["study_id"]
+        for name, hits in candidates(report["pages"], plan.domains).items():
             for hit in hits:
                 matches[study, name].append(
                     {
@@ -189,15 +208,12 @@ def assess(review: Review, pdfs: PDFs, plan: Plan) -> dict:
     for study in studies:
         for name, domain in plan.domains.items():
             judgment = judgments.get((study, name))
-            refs = [verify(ref, study, reports) for ref in judgment.evidence] if judgment else []
             rows.append(
                 {
                     "study_id": study,
                     "domain": name,
                     "question": domain.question,
-                    "rating": judgment.rating if judgment else "pending",
-                    "reason": judgment.reason if judgment else "",
-                    "evidence": refs,
+                    **(judgment or {"rating": "pending", "reason": "", "evidence": []}),
                     "candidates": matches[study, name],
                 }
             )

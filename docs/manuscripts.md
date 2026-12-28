@@ -90,6 +90,8 @@ omits reviewer names, reasons and verbatim passages from the worksheet.
 
 For MCP, pass `bias_input` with the [PDF map](../examples/extraction/pdfs.json)
 as `pdfs` and the [assessment plan](reviews.md#assess-risk-of-bias) as `plan`.
+For two reviewers, use the [joint plan](reviews.md#compare-risk-of-bias-assessments)
+from `reconcile_risk_of_bias`. Disputed or missing judgments appear as pending.
 Match the outcome and time point to the analysis. Map up to five reports from
 the pooled studies, including the selected report for each study you assess.
 Studies outside the batch appear as pending. Reviewers assign ratings.

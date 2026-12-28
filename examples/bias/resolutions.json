@@ -1,0 +1,50 @@
+{
+  "outcome": "Nightly cooling",
+  "domains": {
+    "Selection": {
+      "question": "Could the choice of nights or sites distort the estimate?",
+      "terms": [
+        "sample",
+        "sites",
+        "excluded"
+      ]
+    },
+    "Measurement": {
+      "question": "Were temperature readings taken consistently across nights?",
+      "terms": [
+        "thermometers",
+        "instruments",
+        "temperature logs"
+      ]
+    },
+    "Missing data": {
+      "question": "Could missing temperature readings affect the estimate?",
+      "terms": [
+        "missing",
+        "incomplete",
+        "imputed"
+      ]
+    }
+  },
+  "reviewer": "Review panel (fictional)",
+  "judgments": [
+    {
+      "study_id": "North Ridge",
+      "domain": "Selection",
+      "rating": "unclear",
+      "reason": "The estimate uses only the 40 summer nights. The report gives no sampling rule for those nights, and the 24 winter nights belong to a separate follow-up.",
+      "evidence": [
+        {
+          "paper_id": "local:north",
+          "page": 1,
+          "quote": "The summer sample included 40 nights."
+        },
+        {
+          "paper_id": "local:followup",
+          "page": 1,
+          "quote": "The winter sample included 24 nights."
+        }
+      ]
+    }
+  ]
+}
