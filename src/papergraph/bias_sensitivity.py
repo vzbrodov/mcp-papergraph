@@ -2,6 +2,7 @@
 
 import csv
 import io
+from collections import Counter
 from typing import Annotated
 
 from pydantic import Field, model_validator
@@ -20,12 +21,15 @@ Batches = Annotated[list[BiasInput], Field(min_length=1, max_length=20)]
 class BiasRule(Input):
     domains: list[Name] = Field(min_length=1, max_length=10)
     omit_ratings: list[Rating] = Field(min_length=1, max_length=4)
+    min_domains: int = Field(default=1, ge=1, le=10, strict=True)
     report_ids: dict[Name, PaperID] = Field(default_factory=dict, max_length=100)
 
     @model_validator(mode="after")
     def distinct(self):
         if any(len(set(items)) != len(items) for items in (self.domains, self.omit_ratings)):
             raise ValueError("List each domain and rating only once.")
+        if self.min_domains > len(self.domains):
+            raise ValueError("min_domains cannot exceed the number of selected domains.")
         return self
 
 
@@ -89,7 +93,10 @@ def sensitivity(
         raise ValueError("Use 1 to 20 assessment batches.")
     baseline, effects = fit(analysis, accepted_csv)
     rows = verified_rows(review, baseline, rule, assessments)
-    matches = list(dict.fromkeys(r["study_id"] for r in rows if r["matches_rule"]))
+    counts = Counter(r["study_id"] for r in rows if r["matches_rule"])
+    matches = [study for study, count in counts.items() if count >= rule.min_domains]
+    for row in rows:
+        row["matching_domains"] = counts[row["study_id"]]
     pending = sum(row["rating"] == "pending" for row in rows)
     reason = None
     if pending:
@@ -165,6 +172,8 @@ def export(result):
             "study_action",
             "original_weight_percent",
             "refit_weight_percent",
+            "matching_domains",
+            "min_domains",
         ]
     )
     original = {s["study_id"]: s["weight_percent"] for s in base["studies"]}
@@ -186,6 +195,8 @@ def export(result):
                 action if updated else "no_refit",
                 original[study],
                 updated.get(study),
+                row["matching_domains"],
+                result["rule"]["min_domains"],
             ]
         )
     return stream.getvalue()
@@ -196,12 +207,16 @@ def markdown(result):
     domains = ", ".join(map(plain, rule["domains"]))
     ratings = ", ".join(s.replace("_", " ") for s in rule["omit_ratings"])
     unit = plain(base["unit"])
+    threshold = rule["min_domains"]
+    condition = f"any selected domain ({domains}) has a rating of {ratings}"
+    if threshold > 1:
+        condition = f"at least {threshold} selected domains ({domains}) have a rating of {ratings}"
     lines = [
         "# Risk-of-bias sensitivity analysis · " + plain(base["outcome"]),
         "",
         plain(base["description"]),
         "",
-        f"Omit a study from the refit if any selected domain ({domains}) has a rating of {ratings}.",
+        f"Omit a study from the refit if {condition}.",
         "",
         f"| Analysis | Studies | Estimate ({unit}) | 95% CI | I² | τ² |",
         "| --- | ---: | ---: | ---: | ---: | ---: |",
@@ -230,7 +245,7 @@ def markdown(result):
             "",
             "## Reviewer judgments",
             "",
-            "| Study | Domain | Rating | Matches rule | PDF evidence |",
+            "| Study | Domain | Rating | Rating matches | PDF evidence |",
             "| --- | --- | --- | --- | --- |",
         ]
     )

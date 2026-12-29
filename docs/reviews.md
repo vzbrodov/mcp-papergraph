@@ -712,8 +712,14 @@ The [example rule](../examples/sensitivity/rule.json) selects one domain.
 - For direct estimates with multiple reports per study, add `report_ids`
   to the rule, for example `{"North Ridge": "local:north"}`. With a CSV,
   the selected report and file must match the extraction.
-- One matching rating in any selected domain omits the study once from
-  the refit. Ratings are `low`, `some_concerns`, `high` and `unclear`.
+- By default, one matching domain omits the study from the refit.
+  To require two, use `{"domains": ["Measurement", "Selection"], "omit_ratings": ["high", "unclear"], "min_domains": 2}`.
+  A high rating for measurement and a low rating for selection would keep
+  the study. An unclear rating for selection instead would omit it.
+  Choose the threshold before inspecting results, from 1 to the number of
+  selected domains. The CSV records each rating match in `matches_rule`,
+  the study count in `matching_domains` and the decision in `study_action`.
+- Ratings are `low`, `some_concerns`, `high` and `unclear`.
   A missing judgment stays pending. If any selected judgment is pending,
   no study matches or fewer than two would remain, the tool returns the
   main analysis with `status` set to `skipped` and explains why in `reason`.

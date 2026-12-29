@@ -15,7 +15,7 @@ Change from the main estimate — **+0.1958 K**.
 
 ## Reviewer judgments
 
-| Study | Domain | Rating | Matches rule | PDF evidence |
+| Study | Domain | Rating | Rating matches | PDF evidence |
 | --- | --- | --- | --- | --- |
 | Alder Valley | Measurement | low | No | local:AlderValley p. 1 |
 | Beacon Hill | Measurement | low | No | local:BeaconHill p. 1 |

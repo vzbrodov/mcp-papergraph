@@ -373,8 +373,8 @@ async def bias_sensitivity(
     accepted_csv: Text | None = None,
 ) -> dict[str, Any]:
     """Compare a meta-analysis with a risk-of-bias sensitivity refit offline.
-    Use only reviewer-specified domains and omit_ratings. A match in any selected domain
-    omits that study from the refit only. Supply batches of pdfs and reviewed or joint plans.
+    Omit a study from the refit when at least min_domains (default 1) selected domains
+    have ratings in omit_ratings. Supply batches of pdfs and reviewed or joint plans.
     Recheck PDF passages. Missing selected judgments prevent the refit. Inspect status and reason.
     Return the main analysis, refit, change, evidence CSV and refit forest plot when available.
     """

@@ -101,6 +101,24 @@ class Sensitivity(unittest.TestCase):
             all(r["study_action"] == "omitted" and not r["refit_weight_percent"] for r in fir)
         )
 
+        self.rule.min_domains = 2
+        result = self.run_check()
+        self.assertEqual(result["matched_studies"], ["Cedar Point"])
+        self.assertEqual(result["refit"]["k"], 5)
+        self.assertIn("at least 2 selected domains", result["markdown"])
+        for row in audit(result):
+            self.assertEqual(row["min_domains"], "2")
+            if row["study_id"] == "Fir Lake":
+                self.assertEqual(row["matching_domains"], "1")
+                self.assertEqual(row["study_action"], "retained")
+        self.batches.pop()
+        self.assertEqual(self.run_check()["status"], "skipped")
+
+    def test_threshold_bounds(self):
+        for value in (0, 2, True, 1.5, "1"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                BiasRule(domains=["Measurement"], omit_ratings=["high"], min_domains=value)
+
     def test_pending_joint_plan_or_absent_batch_blocks_refit(self):
         a = self.batches[0]
         other = a.plan.model_copy(deep=True)
