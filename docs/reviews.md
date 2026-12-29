@@ -13,6 +13,7 @@
 - [Run a meta-analysis](#run-a-meta-analysis)
 - [Check sensitivity and funnel asymmetry](#check-sensitivity-and-funnel-asymmetry)
 - [Check sensitivity to risk of bias](#check-sensitivity-to-risk-of-bias)
+- [Compare risk-of-bias scenarios](#compare-risk-of-bias-scenarios)
 
 Run terminal examples from the [local project folder](setup.md#quick-start) unless a step says otherwise.
 
@@ -746,3 +747,31 @@ Use `--format json` for both fits and verified passages, `--format svg` for
 the refit forest plot or `--format csv` for the [audit table](../examples/sensitivity/audit.csv).
 Each CSV row covers one study and domain. Study weights repeat across
 domains. The screening decisions and primary analysis stay unchanged.
+
+## Compare risk-of-bias scenarios
+
+Use `compare_bias_scenarios` to run 2–10 prespecified rules on the same
+analysis, review and assessment batches. Pass the [scenario file](../examples/sensitivity/scenarios.json)
+as `comparison`. Each scenario has a distinct name, domains, ratings to omit
+and an optional `min_domains` threshold. Reserve `Main` for the original fit.
+Put any shared `report_ids` alongside `scenarios`.
+
+After preparing the six PDFs [above](#check-sensitivity-to-risk-of-bias), run
+
+```bash
+uv run --no-sync papergraph-meta examples/meta/analysis.json \
+  --compare-bias examples/article/review.json examples/sensitivity/scenarios.json \
+  --bias examples/sensitivity/pdfs-a.json examples/sensitivity/plan-a.json \
+  --bias examples/sensitivity/pdfs-b.json examples/sensitivity/plan-b.json
+```
+
+In the [example comparison](../examples/sensitivity/comparison.md), excluding
+high-risk studies leaves four. Also excluding studies with some concerns
+leaves three, and the interval includes zero. No study has an unclear rating,
+so that row explains why the refit was skipped. Report all planned scenarios.
+
+PaperGraph checks each PDF once. An invalid quotation stops the comparison.
+A missing judgment blocks only scenarios that use its domain. Use
+`--format csv` for one row per fit or `--format json` for the shared evidence,
+baseline and individual results. For a forest plot, run the single rule with
+`--bias-sensitivity`.

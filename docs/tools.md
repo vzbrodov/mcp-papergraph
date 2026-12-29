@@ -28,6 +28,7 @@
 | [`meta_analysis`](reviews.md#run-a-meta-analysis) | Pool independent estimates offline. Get study weights, 95% intervals, heterogeneity statistics and an SVG forest plot. |
 | [`meta_diagnostics`](reviews.md#check-sensitivity-and-funnel-asymmetry) | Refit after omitting each study, draw a funnel plot and check for small-study effects. |
 | [`bias_sensitivity`](reviews.md#check-sensitivity-to-risk-of-bias) | Recheck reviewer evidence and compare the main estimate with a refit that omits studies matching your rule. |
+| [`compare_bias_scenarios`](reviews.md#compare-risk-of-bias-scenarios) | Compare named omission rules using one set of verified PDF passages. |
 | [`draft_review_article`](manuscripts.md#draft-a-review-article-in-latex) | Turn a completed review and a meta-analysis into an editable LaTeX draft with figures and references. |
 | [`peer_review_article`](manuscripts.md#review-an-edited-article) | Recalculate results, flag possible overclaims and locate passages for PRISMA 2020 review. |
 | [`revise_review_article`](manuscripts.md#revise-a-reviewed-article) | Correct recognized discrepancies and return both versions, a patch and a repeat review. |

@@ -15,7 +15,7 @@ from mcp import Client
 
 from papergraph.article_bias import read_bias
 from papergraph.bias_reconciliation import reconcile_bias
-from papergraph.bias_sensitivity import BiasRule, sensitivity
+from papergraph.bias_sensitivity import BiasRule, Comparison, compare, sensitivity
 from papergraph.extraction import export
 from papergraph.meta_analysis import Analysis, fit
 from papergraph.pdf import parse_pages
@@ -113,6 +113,37 @@ class Sensitivity(unittest.TestCase):
                 self.assertEqual(row["study_action"], "retained")
         self.batches.pop()
         self.assertEqual(self.run_check()["status"], "skipped")
+
+    def test_compare_checks_each_pdf_once_and_matches_independent_fits(self):
+        plan = Comparison.model_validate_json((DEMO / "scenarios.json").read_text())
+        result = compare(self.analysis, self.review, plan, self.batches)
+        self.assertEqual(self.load.call_count, 6)
+        self.assertEqual(len(result["evidence"]), 6)
+        for scenario, item in zip(plan.scenarios, result["scenarios"], strict=True):
+            self.rule = BiasRule(**scenario.model_dump(exclude={"name"}))
+            single = self.run_check()
+            self.assertEqual(result["baseline"], single["baseline"])
+            for key in ("refit", "matched_studies", "change", "reason", "status", "warnings"):
+                self.assertEqual(item[key], single[key])
+        self.assertEqual([r["k"] for r in audit(result)], ["6", "4", "3", ""])
+        self.assertIn("No study", audit(result)[-1]["reason"])
+
+    def test_pending_only_skips_affected_scenario(self):
+        plan = Comparison.model_validate_json((DEMO / "scenarios.json").read_text())
+        plan.scenarios[0].name = "=A1 | [test]"
+        plan.scenarios[1].domains = ["Selection"]
+        result = compare(self.analysis, self.review, plan, self.batches)
+        self.assertEqual(result["scenarios"][0]["status"], "computed")
+        self.assertEqual(result["scenarios"][1]["pending"], 6)
+        self.assertIn("6 pending", result["markdown"])
+        self.assertNotIn("[test]", result["markdown"])
+        self.assertTrue(audit(result)[1]["scenario"].startswith("'="))
+
+    def test_scenario_names_and_limits(self):
+        rule = self.rule.model_dump(exclude={"report_ids"})
+        for names in (["one"], ["Main", "two"], ["One", " one "], list(map(str, range(11)))):
+            with self.subTest(names=names), self.assertRaises(ValueError):
+                Comparison(scenarios=[dict(rule, name=name) for name in names])
 
     def test_threshold_bounds(self):
         for value in (0, 2, True, 1.5, "1"):
@@ -274,6 +305,13 @@ class SensitivityTool(unittest.IsolatedAsyncioTestCase):
                 reply = await client.call_tool("bias_sensitivity", args)
                 self.assertFalse(reply.is_error, reply.content)
                 self.assertEqual(reply.structured_content["refit"]["k"], 4)
+                comparison = json.loads((DEMO / "scenarios.json").read_text())
+                multi = {k: v for k, v in args.items() if k != "rule"}
+                reply = await client.call_tool(
+                    "compare_bias_scenarios", dict(multi, comparison=comparison)
+                )
+                self.assertFalse(reply.is_error, reply.content)
+                self.assertEqual(reply.structured_content["scenarios"][1]["refit"]["k"], 3)
                 args["assessments"].pop()
                 reply = await client.call_tool("bias_sensitivity", args)
                 self.assertEqual(reply.structured_content["status"], "skipped")
@@ -335,3 +373,8 @@ class SensitivityCLI(unittest.TestCase):
                 run = self.run_cli(*both, "--format", fmt, folder=folder)
                 self.assertEqual(run.returncode, 0, run.stderr)
                 self.assertEqual(run.stdout, (DEMO / file).read_text())
+            multi = ("--compare-bias", REVIEW, DEMO / "scenarios.json", *both[3:])
+            run = self.run_cli(*multi, folder=folder)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(run.stdout, (DEMO / "comparison.md").read_text())
+            self.assertEqual(self.run_cli(*multi, "--format", "svg").returncode, 2)

@@ -20,7 +20,7 @@ from .article import Article, draft
 from .article_bias import BiasInput
 from .audit import audit
 from .bias_reconciliation import reconcile_bias
-from .bias_sensitivity import Batches, BiasRule, sensitivity
+from .bias_sensitivity import Batches, BiasRule, Comparison, compare, sensitivity
 from .bibliography import build
 from .evidence import DEFAULT_TOPICS, SearchMode, review, table
 from .extraction import Outcomes, PDFs, Request, extract
@@ -379,6 +379,22 @@ async def bias_sensitivity(
     Return the main analysis, refit, change, evidence CSV and refit forest plot when available.
     """
     return await pdf_task(sensitivity, analysis, review, rule, assessments, accepted_csv)
+
+
+@server.tool(annotations=local)
+async def compare_bias_scenarios(
+    analysis: Analysis,
+    review: screening.Review,
+    comparison: Comparison,
+    assessments: Batches,
+    accepted_csv: Text | None = None,
+) -> dict[str, Any]:
+    """Compare 2–10 prespecified risk-of-bias scenarios against one main analysis.
+    Give each scenario a name, domains, omit_ratings and optional min_domains.
+    Share report_ids and verified PDF evidence. Return refits, changes, skipped
+    reasons and a comparison table in Markdown and CSV.
+    """
+    return await pdf_task(compare, analysis, review, comparison, assessments, accepted_csv)
 
 
 @local_tool

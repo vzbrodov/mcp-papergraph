@@ -18,11 +18,10 @@ from .verify import PaperID
 Batches = Annotated[list[BiasInput], Field(min_length=1, max_length=20)]
 
 
-class BiasRule(Input):
+class OmissionRule(Input):
     domains: list[Name] = Field(min_length=1, max_length=10)
     omit_ratings: list[Rating] = Field(min_length=1, max_length=4)
     min_domains: int = Field(default=1, ge=1, le=10, strict=True)
-    report_ids: dict[Name, PaperID] = Field(default_factory=dict, max_length=100)
 
     @model_validator(mode="after")
     def distinct(self):
@@ -33,24 +32,46 @@ class BiasRule(Input):
         return self
 
 
-def verified_rows(review, baseline, rule, assessments):
+class BiasRule(OmissionRule):
+    report_ids: dict[Name, PaperID] = Field(default_factory=dict, max_length=100)
+
+
+class Scenario(OmissionRule):
+    name: Name
+
+
+class Comparison(Input):
+    scenarios: list[Scenario] = Field(min_length=2, max_length=10)
+    report_ids: dict[Name, PaperID] = Field(default_factory=dict, max_length=100)
+
+    @model_validator(mode="after")
+    def distinct_names(self):
+        names = [" ".join(item.name.split()).casefold() for item in self.scenarios]
+        if "main" in names or len(set(names)) != len(names):
+            raise ValueError("Use distinct scenario names and reserve Main for the baseline.")
+        return self
+
+
+def verified_rows(review, baseline, domains, report_ids, assessments):
+    if not 1 <= len(assessments) <= 20:
+        raise ValueError("Use 1 to 20 assessment batches.")
     selection = screen(review.dataset, review.criteria, review.decisions)
     if selection["pending"]:
         raise ValueError("Complete screening and retrieval before checking sensitivity.")
     included = {r["paper_id"]: r for r in selection["rows"] if r["action"] == "include"}
-    links = link_reports(rule.report_ids, included.values(), baseline)
+    links = link_reports(report_ids, included.values(), baseline)
     if any("Retraction flag" in included[key]["flags"] for key in links.values()):
         raise ValueError("Resolve the retraction flag on a contributing report first.")
 
     definitions = assessments[0].plan.domains
-    if set(rule.domains) - definitions.keys():
+    if set(domains) - definitions.keys():
         raise ValueError("Choose domains defined in the assessment plan.")
     reviewers = {}
     filenames = set()
     judgments = {}
     for batch in assessments:
         files = synthesis_files(batch, baseline)
-        if any(batch.plan.domains.get(d) != definitions[d] for d in rule.domains):
+        if any(batch.plan.domains.get(d) != definitions[d] for d in domains):
             raise ValueError("Use the same selected domain definitions in every batch.")
         if filenames.intersection(files.values()):
             raise ValueError("Use each PDF in only one assessment batch.")
@@ -66,7 +87,7 @@ def verified_rows(review, baseline, rule, assessments):
 
     rows = []
     for study, paper in links.items():
-        for domain in rule.domains:
+        for domain in domains:
             entry = judgments.get((study, domain))
             rows.append(
                 {
@@ -76,7 +97,6 @@ def verified_rows(review, baseline, rule, assessments):
                     "question": definitions[domain].question,
                     "reviewer": reviewers.get(study),
                     **(entry or {"rating": "pending", "reason": "", "evidence": []}),
-                    "matches_rule": entry["rating"] in rule.omit_ratings if entry else None,
                 }
             )
     return rows
@@ -89,10 +109,25 @@ def sensitivity(
     assessments: Batches,
     accepted_csv: str | None = None,
 ) -> dict:
-    if not 1 <= len(assessments) <= 20:
-        raise ValueError("Use 1 to 20 assessment batches.")
     baseline, effects = fit(analysis, accepted_csv)
-    rows = verified_rows(review, baseline, rule, assessments)
+    rows = verified_rows(review, baseline, rule.domains, rule.report_ids, assessments)
+    result = evaluate(baseline, effects, analysis.model, rule, rows)
+    svg = None
+    if result["refit"]:
+        omitted = len(result["matched_studies"])
+        description = f"Risk-of-bias sensitivity · {omitted} omitted · {baseline['description']}"
+        svg = forest_plot(baseline | result["refit"] | {"description": description})
+    result.update(baseline=baseline, svg=svg)
+    return result | {"markdown": markdown(result), "csv": export(result)}
+
+
+def evaluate(baseline, effects, model, rule, evidence):
+    rows = []
+    for row in evidence:
+        if row["domain"] in rule.domains:
+            rating = row["rating"]
+            match = None if rating == "pending" else rating in rule.omit_ratings
+            rows.append(row | {"matches_rule": match})
     counts = Counter(r["study_id"] for r in rows if r["matches_rule"])
     matches = [study for study, count in counts.items() if count >= rule.min_domains]
     for row in rows:
@@ -106,7 +141,7 @@ def sensitivity(
     elif baseline["k"] - len(matches) < 2:
         reason = "Fewer than two studies would remain for pooling."
 
-    refit = change = svg = None
+    refit = change = None
     warnings = list(baseline["warnings"])
     if not reason:
         retained = [
@@ -114,7 +149,7 @@ def sensitivity(
             for study, effect in zip(baseline["studies"], effects, strict=True)
             if study["study_id"] not in matches
         ]
-        pooled, heterogeneity, weights = pool([effect for _, effect in retained], analysis.model)
+        pooled, heterogeneity, weights = pool([effect for _, effect in retained], model)
         refit = {
             "k": len(retained),
             "pooled": pooled,
@@ -127,26 +162,118 @@ def sensitivity(
         change = pooled["estimate"] - baseline["pooled"]["estimate"]
         if refit["k"] < 5 <= baseline["k"]:
             warnings.append("Few studies remain in the refit. Its interval may be too narrow.")
-        description = (
-            f"Risk-of-bias sensitivity · {len(matches)} omitted · {baseline['description']}"
-        )
-        svg = forest_plot(baseline | refit | {"description": description})
 
     warnings.append("Keep the main analysis. A change in the estimate does not establish bias.")
-    result = {
+    return {
         "status": "skipped" if reason else "computed",
         "reason": reason,
         "rule": rule.model_dump(),
-        "baseline": baseline,
         "matched_studies": matches,
         "pending": pending,
         "rows": rows,
         "refit": refit,
         "change": change,
         "warnings": warnings,
-        "svg": svg,
     }
-    return result | {"markdown": markdown(result), "csv": export(result)}
+
+
+def compare(
+    analysis: Analysis,
+    review: Review,
+    comparison: Comparison,
+    assessments: Batches,
+    accepted_csv: str | None = None,
+) -> dict:
+    base, effects = fit(analysis, accepted_csv)
+    domains = list(dict.fromkeys(d for rule in comparison.scenarios for d in rule.domains))
+    evidence = verified_rows(review, base, domains, comparison.report_ids, assessments)
+    scenarios = []
+    for rule in comparison.scenarios:
+        result = evaluate(base, effects, analysis.model, rule, evidence)
+        result.pop("rows")  # Keep verified passages once, shared across scenarios.
+        scenarios.append(result)
+    report, table = comparison_tables(base, scenarios)
+    return {
+        "baseline": base,
+        "evidence": evidence,
+        "scenarios": scenarios,
+        "markdown": report,
+        "csv": table,
+    }
+
+
+def comparison_tables(base, scenarios):
+    lines = [
+        "# Risk-of-bias scenarios · " + plain(base["outcome"]),
+        "",
+        plain(base["description"]),
+        "",
+        f"| Scenario | Studies | Estimate ({plain(base['unit'])}) | 95% CI | Change | Omitted or reason skipped |",
+        "| --- | ---: | ---: | ---: | ---: | --- |",
+    ]
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(
+        [
+            "scenario",
+            "status",
+            "domains",
+            "omit_ratings",
+            "min_domains",
+            "k",
+            "estimate",
+            "lower",
+            "upper",
+            "unit",
+            "change",
+            "omitted",
+            "reason",
+        ]
+    )
+    rules = []
+    for item in [None, *scenarios]:
+        rule = item["rule"] if item else {}
+        name = rule.get("name", "Main")
+        fit_result = item["refit"] if item else base
+        reason = item["reason"] if item else None
+        change = item["change"] if item else None
+        omitted = ", ".join(item["matched_studies"]) if item and fit_result else ""
+        domains = ", ".join(rule.get("domains", []))
+        ratings = ", ".join(rule.get("omit_ratings", []))
+        if item:
+            rules.append(
+                f"- **{plain(name)}** — {plain(domains)}. Minimum matches: "
+                f"{rule['min_domains']}. Ratings: {ratings.replace('_', ' ')}."
+            )
+        pooled = fit_result["pooled"] if fit_result else {}
+        k = fit_result["k"] if fit_result else None
+        writer.writerow(
+            [
+                cell(name),
+                item["status"] if item else "baseline",
+                cell(domains),
+                ratings,
+                rule.get("min_domains"),
+                k,
+                pooled.get("estimate"),
+                pooled.get("lower"),
+                pooled.get("upper"),
+                cell(base["unit"]),
+                change,
+                cell(omitted),
+                reason,
+            ]
+        )
+        estimate = f"{pooled['estimate']:.5g}" if pooled else "—"
+        interval = f"{pooled['lower']:.5g} to {pooled['upper']:.5g}" if pooled else "—"
+        delta = f"{change:+.5g}" if change is not None else "—"
+        lines.append(
+            f"| {plain(name)} | {k or '—'} | {estimate} | {interval} | {delta} | "
+            f"{plain(reason or omitted) or '—'} |"
+        )
+    warnings = dict.fromkeys(w for item in scenarios for w in item["warnings"])
+    lines.extend(["", *rules, "", *["- " + w for w in warnings]])
+    return "\n".join(lines), stream.getvalue()
 
 
 def pages(row):

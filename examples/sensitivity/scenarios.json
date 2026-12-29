@@ -1,0 +1,7 @@
+{
+  "scenarios": [
+    {"name": "High risk", "domains": ["Measurement"], "omit_ratings": ["high"]},
+    {"name": "Any concern", "domains": ["Measurement"], "omit_ratings": ["high", "some_concerns"]},
+    {"name": "Unclear only", "domains": ["Measurement"], "omit_ratings": ["unclear"]}
+  ]
+}
